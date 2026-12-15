@@ -1,354 +1,1579 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Dünya Deprem Atlası - Canlı Takip</title>
-    
-    <!-- Mobil Uygulama Ayarları -->
-    <meta name="theme-color" content="#1f2937">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1087/1087815.png">
-    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/1087/1087815.png">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Deprem Atlası</title>
+    <meta name="theme-color" content="#060a13" />
+    <meta name="description" content="Türkiye fay hatları, risk sınıfları, tarihsel depremler, dünya genelinde canlı veriler, zaman çizelgesi, derinlik kesiti ve seri hareketlilik analizi." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Deprem Atlası" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
 
-    <!-- Gerekli Kütüphaneler (CDN) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
-    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
-    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone@7.26.0/babel.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
     <style>
-        body, html, #root { height: 100%; width: 100%; margin: 0; overflow: hidden; background-color: #111827; touch-action: none; }
-        
-        /* Harita Popup Stilleri */
-        .leaflet-popup-content-wrapper { background: rgba(31, 41, 55, 0.95); color: white; border-radius: 8px; border: 1px solid #4b5563; }
-        .leaflet-popup-tip { background: rgba(31, 41, 55, 0.95); border: 1px solid #4b5563; }
-        .leaflet-popup-content { margin: 12px; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 13px; line-height: 1.5; }
-        .leaflet-container a.leaflet-popup-close-button { color: #9ca3af; }
-        
-        /* Canlı Deprem Animasyonu */
-        @keyframes pulse-ring {
-            0% { transform: scale(0.5); opacity: 1; }
-            80%, 100% { transform: scale(2.5); opacity: 0; }
+        :root {
+            --bg: #060a13;
+            --panel: rgba(12, 18, 32, 0.9);
+            --border: rgba(148, 163, 184, 0.14);
         }
-        .live-quake-marker { position: relative; pointer-events: none; }
-        .live-quake-marker::before {
-            content: ''; position: absolute; left: -10px; top: -10px; width: 20px; height: 20px;
-            border-radius: 50%; background-color: rgba(45, 212, 191, 0.6);
-            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        * { box-sizing: border-box; }
+        html, body, #root { height: 100%; margin: 0; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: #e2e8f0;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
         }
-        /* Mobil arayüz düzeltmeleri */
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .leaflet-container { background: var(--bg); font-family: inherit; }
+        .leaflet-control-attribution { background: rgba(6, 10, 19, 0.7) !important; color: #64748b !important; font-size: 10px; }
+        .leaflet-control-attribution a { color: #94a3b8 !important; }
+        .leaflet-bar { border: 1px solid var(--border) !important; box-shadow: none !important; border-radius: 12px !important; overflow: hidden; }
+        .leaflet-bar a { background: var(--panel) !important; color: #e2e8f0 !important; border-bottom: 1px solid var(--border) !important; }
+
+        .panel {
+            background: var(--panel);
+            backdrop-filter: blur(16px) saturate(140%);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.6);
+        }
+        .sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.25) transparent; }
+        .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 3px; }
+
+        .leaflet-tooltip.tip {
+            background: rgba(8, 12, 22, 0.95);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            font: 600 11px 'Inter', sans-serif;
+            padding: 4px 8px;
+        }
+        .leaflet-tooltip.tip::before { display: none; }
+        .quake-live { filter: drop-shadow(0 0 6px currentColor); }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-color: rgba(15, 23, 42, 0.9);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.9rem center;
+            background-size: 12px 8px;
+        }
+        input[type="range"] { accent-color: #3b82f6; }
+
+        @keyframes sheetUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeDown { from { transform: translateY(-6px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes toastIn { from { transform: translateY(-8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .sheet { animation: sheetUp 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .fade-down { animation: fadeDown 0.2s ease-out; }
+        .fade-in { animation: fadeIn 0.2s ease-out; }
+        .spin { animation: spin 0.9s linear infinite; }
+        .toast { animation: toastIn 0.25s ease-out; }
     </style>
 </head>
 <body>
     <div id="root"></div>
 
-    <script type="text/babel">
-        // --- İKON BİLEŞENLERİ (SVG) ---
-        const IconBase = ({ children, color = "currentColor", size = 24, className = "" }) => (
-            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
-        );
-        const Activity = (props) => <IconBase {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></IconBase>;
-        const AlertTriangle = (props) => <IconBase {...props}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></IconBase>;
-        const GlobeIcon = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></IconBase>;
-        const XIcon = (props) => <IconBase {...props}><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></IconBase>;
-        const Clock = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></IconBase>;
-        const MapIcon = (props) => <IconBase {...props}><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></IconBase>;
-        const FileText = (props) => <IconBase {...props}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></IconBase>;
-        const Wifi = (props) => <IconBase {...props}><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M1.42 9a16 16 0 0 1 21.16 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></IconBase>;
+    <script type="text/babel" data-presets="react">
+        const { useState, useEffect, useRef, useMemo, useCallback } = React;
 
-        // --- VERİ SETLERİ ---
-        const faultLines = [
-            { id: 'kaf', name: 'Kuzey Anadolu Fay Hattı', type: 'Doğrultu Atımlı', color: '#ef4444', region: 'Türkiye', coordinates: [[39.3, 41.0], [39.5, 40.0], [39.8, 39.0], [40.0, 38.0], [40.2, 37.0], [40.5, 36.0], [40.7, 35.0], [40.8, 34.0], [40.9, 33.0], [40.8, 32.0], [40.7, 31.0], [40.7, 30.0], [40.8, 29.0], [40.7, 28.0], [40.5, 27.0], [40.3, 26.0]], description: 'Dünyanın en aktif sağ yanal atımlı faylarından biri.' },
-            { id: 'daf', name: 'Doğu Anadolu Fay Hattı', type: 'Sol Yanal Atımlı', color: '#f97316', region: 'Türkiye', coordinates: [[36.2, 36.1], [36.5, 36.3], [37.0, 36.8], [37.5, 37.2], [38.0, 38.0], [38.4, 39.2], [38.8, 40.0], [39.3, 41.0]], description: 'Arap ve Anadolu levhaları sınırı.' },
-            { id: 'baf', name: 'Batı Anadolu Fayları', type: 'Normal Faylar', color: '#eab308', region: 'Türkiye', coordinates: [[[38.5, 27.0], [38.5, 29.0]], [[37.8, 27.2], [37.8, 29.1]], [[39.0, 26.5], [39.0, 28.0]], [[36.8, 27.5], [37.0, 28.5]]], description: 'Ege açılma rejimi fayları.' },
-            { id: 'san_andreas', name: 'San Andreas Fayı', type: 'Doğrultu Atımlı', color: '#8b5cf6', region: 'ABD', coordinates: [[40.0, -124.0], [38.0, -123.0], [36.0, -121.0], [34.0, -118.0], [33.0, -116.0], [31.0, -114.0]], description: 'Pasifik ve Kuzey Amerika levhaları sınırı.' },
-            { id: 'cascadia', name: 'Cascadia Yitim Zonu', type: 'Yitim Zonu', color: '#d946ef', region: 'Kanada/ABD', coordinates: [[50.0, -128.0], [48.0, -126.0], [45.0, -125.0], [40.0, -124.0]], description: 'Mega deprem üretme potansiyeline sahip dalma-batma zonu.' },
-            { id: 'aleutian', name: 'Aleut Çukuru', type: 'Yitim Zonu', color: '#ef4444', region: 'Alaska', coordinates: [[55.0, -160.0], [53.0, -170.0], [52.0, -180.0], [52.0, 170.0], [54.0, 160.0]], description: 'Pasifik levhasının kuzey sınırı.' },
-            { id: 'chile_peru', name: 'Peru-Şili Çukuru', type: 'Yitim Zonu', color: '#ef4444', region: 'Güney Amerika', coordinates: [[0.0, -80.0], [-10.0, -78.0], [-20.0, -72.0], [-33.0, -73.0], [-40.0, -75.0], [-55.0, -70.0]], description: 'Tarihin en büyük depremlerinin kaynağı.' },
-            { id: 'japan_trench', name: 'Japonya Çukuru', type: 'Yitim Zonu', color: '#ef4444', region: 'Japonya', coordinates: [[42.0, 144.0], [40.0, 144.0], [38.0, 143.5], [36.0, 142.0], [34.0, 140.0]], description: 'Japonya doğusundaki derin okyanus hendeği.' },
-            { id: 'kuril_kamchatka', name: 'Kuril-Kamçatka', type: 'Yitim Zonu', color: '#ef4444', region: 'Rusya', coordinates: [[56.0, 162.0], [54.0, 160.0], [52.0, 158.5], [50.0, 157.0], [48.0, 155.0]], description: 'Pasifik levhasının Avrasya altına daldığı bölge.' },
-            { id: 'philippines', name: 'Filipinler Levhası', type: 'Karmaşık', color: '#ef4444', region: 'Asya', coordinates: [[25.0, 122.0], [20.0, 121.0], [15.0, 120.0], [10.0, 126.0], [5.0, 128.0]], description: 'Yoğun sismik aktivite bölgesi.' },
-            { id: 'indonesia', name: 'Sunda Yayı', type: 'Yitim Zonu', color: '#ef4444', region: 'Endonezya', coordinates: [[10.0, 95.0], [5.0, 95.0], [0.0, 97.0], [-5.0, 102.0], [-8.0, 110.0], [-8.0, 120.0]], description: 'Hint Okyanusu tsunami kuşağı.' },
-            { id: 'himalaya', name: 'Himalaya Cephesi', type: 'Çarpışma Zonu', color: '#ef4444', region: 'Asya', coordinates: [[34.0, 73.0], [32.0, 76.0], [29.0, 80.0], [27.0, 88.0], [27.0, 95.0]], description: 'Kıta-kıta çarpışma hattı.' },
-            { id: 'alpine_nz', name: 'Alpine Fayı', type: 'Doğrultu Atımlı', color: '#10b981', region: 'Yeni Zelanda', coordinates: [[-40.0, 174.0], [-42.0, 172.0], [-44.0, 168.0], [-46.0, 166.0]], description: 'Güney Adası ana fayı.' },
-            { id: 'mid_atlantic', name: 'Atlantik Ortası Sırtı', type: 'Ayrılma', color: '#3b82f6', region: 'Atlantik', coordinates: [[85.0, 0.0], [75.0, 5.0], [60.0, -30.0], [45.0, -28.0], [30.0, -40.0], [15.0, -45.0], [0.0, -25.0], [-15.0, -15.0], [-30.0, -13.0], [-55.0, -5.0]], description: 'Okyanus tabanı yayılma merkezi.' },
-            { id: 'east_african', name: 'Doğu Afrika Rifti', type: 'Kıtasal Ayrılma', color: '#eab308', region: 'Afrika', coordinates: [[15.0, 40.0], [10.0, 40.0], [5.0, 35.0], [0.0, 30.0], [-10.0, 34.0], [-20.0, 35.0]], description: 'Afrika kıtasının ayrılma hattı.' }
+        // --- SABİTLER ---
+        const TURKEY_BOUNDS = [[35.8, 25.5], [42.2, 45.0]];
+        const TURKEY_BBOX = { minLat: 35.8, maxLat: 42.2, minLng: 25.5, maxLng: 45.0 };
+        const YEAR_MIN = 1900;
+        const YEAR_MAX = 2026;
+        const AFAD_LINK = 'https://tdth.afad.gov.tr/TDTH/main.xhtml';
+        const CHECK_KEY = 'deprem-hazirlik-v1';
+
+        const RISK = {
+            'Çok yüksek': { color: '#ef4444', rank: 3 },
+            'Yüksek': { color: '#f97316', rank: 2 },
+            'Orta': { color: '#eab308', rank: 1 }
+        };
+
+        // --- TÜRKİYE FAY HATLARI (basitleştirilmiş geometri, [enlem, boylam]) ---
+        const FAULTS = [
+            { id: 'kaf', name: 'Kuzey Anadolu Fay Zonu', kind: 'Sağ yanal doğrultu atımlı', risk: 'Çok yüksek', coordinates: [[39.3, 41.0], [39.5, 40.0], [39.8, 39.0], [40.0, 38.0], [40.2, 37.0], [40.5, 36.0], [40.7, 35.0], [40.8, 34.0], [40.9, 33.0], [40.8, 32.0], [40.7, 31.0], [40.7, 30.0], [40.8, 29.0], [40.7, 28.0], [40.5, 27.0], [40.3, 26.0]], note: 'Erzincan 1939, Bolu-Gerede 1944 ve İzmit-Düzce 1999 depremlerini üreten ana fay. Türkiye\'nin en uzun ve en aktif fay sistemlerinden biri.' },
+            { id: 'daf', name: 'Doğu Anadolu Fay Zonu', kind: 'Sol yanal doğrultu atımlı', risk: 'Çok yüksek', coordinates: [[39.3, 41.0], [38.8, 40.0], [38.4, 39.2], [38.0, 38.0], [37.5, 37.2], [37.0, 36.8], [36.5, 36.3], [36.2, 36.1]], note: '6 Şubat 2023 Kahramanmaraş depremlerinin ana kırıkları bu fay sistemi üzerinde gelişti.' },
+            { id: 'ganos', name: 'Ganos (Marmara Kuzey Kolu)', kind: 'Doğrultu atımlı', risk: 'Çok yüksek', coordinates: [[40.5, 26.5], [40.6, 27.1], [40.65, 27.6], [40.75, 28.4]], note: 'Trakya ve Marmara kuzey kıyısında 1912 Mürefte depremiyle ilişkilendirilen fay kolu.' },
+            { id: 'yenice', name: 'Yenice-Gönen Fayı', kind: 'Doğrultu atımlı / normal', risk: 'Yüksek', coordinates: [[40.2, 26.9], [40.05, 27.5], [39.95, 28.2]], note: 'Güney Marmara\'da 1953 Yenice-Gönen depremiyle ilişkilendirilir.' },
+            { id: 'buyuk_menderes', name: 'Büyük Menderes Grabeni', kind: 'Normal (açılma)', risk: 'Yüksek', coordinates: [[37.9, 27.2], [37.85, 28.0], [37.8, 28.8], [37.7, 29.3]], note: 'Ege\'nin en belirgin graben sistemlerinden. İzmir, Aydın ve Denizli çevresinde yoğun aktivite.' },
+            { id: 'gediz', name: 'Gediz Grabeni', kind: 'Normal (açılma)', risk: 'Yüksek', coordinates: [[38.6, 26.7], [38.75, 27.5], [38.8, 28.4], [38.95, 29.2]], note: '1970 Gediz depremi (M7.2) bu graben sistemiyle ilişkilendirilir. Manisa ve Kütahya çevresini etkiler.' },
+            { id: 'simav', name: 'Akşehir-Simav Fay Zonu', kind: 'Normal / doğrultu atımlı', risk: 'Yüksek', coordinates: [[38.35, 31.4], [38.7, 30.9], [39.1, 29.6]], note: 'İç Batı Anadolu\'da kuzeydoğu-güneybatı uzanımlı aktif fay sistemi.' },
+            { id: 'fethiye', name: 'Fethiye-Burdur Fay Zonu', kind: 'Doğrultu atımlı / normal', risk: 'Yüksek', coordinates: [[36.65, 29.1], [37.0, 29.6], [37.45, 29.9], [37.7, 30.3]], note: 'Güneybatı Anadolu\'da Fethiye ve Burdur çevresinde aktif kırıklar. Turizm bölgelerine yakın.' },
+            { id: 'malatya', name: 'Malatya Fayı', kind: 'Sol yanal', risk: 'Yüksek', coordinates: [[38.6, 38.3], [38.4, 38.5], [38.25, 38.8]], note: 'Doğu Anadolu Fayı çevresindeki kollardan biri. 2020 Elazığ depreminin yakın çevresinde yer alır.' },
+            { id: 'bitlis', name: 'Bitlis Bindirme Zonu', kind: 'Bindirme (sıkışma)', risk: 'Yüksek', coordinates: [[39.0, 43.6], [38.6, 42.6], [38.0, 42.0], [37.5, 41.8]], note: 'Arap ve Avrasya levhalarının çarpıştığı sıkışma zonu. Van çevresinde 2011 depremiyle ilişkili.' },
+            { id: 'tuz', name: 'Tuz Gölü Fay Zonu', kind: 'Normal / doğrultu atımlı', risk: 'Orta', coordinates: [[38.9, 33.0], [38.6, 33.5], [38.35, 34.2]], note: 'İç Anadolu\'da daha düşük kayma hızına sahip fay zonu. Orta düzeyde risk.' },
+            { id: 'ecemis', name: 'Ecemiş Fayı', kind: 'Doğrultu atımlı', risk: 'Orta', coordinates: [[38.3, 35.4], [37.9, 35.6], [37.4, 35.7], [37.0, 36.0]], note: 'Orta Anadolu\'da kuzey-güney uzanımlı doğrultu atımlı fay. Orta düzeyde risk.' }
         ];
 
-        const seismicGaps = [
-            { id: 'gap_marmara', name: 'Marmara Segmenti', riskLevel: 'Kritik', probability: '%60+ (30 Yıl)', region: 'Türkiye', coordinates: [[40.75, 29.5], [40.8, 29.0], [40.85, 28.5], [40.85, 28.0], [40.8, 27.5]], description: 'İstanbul açıklarında beklenen kırılma.' },
-            { id: 'gap_nankai', name: 'Nankai Çukuru', riskLevel: 'Çok Yüksek', probability: '%70-80', region: 'Japonya', coordinates: [[34.0, 138.0], [33.0, 136.0], [32.0, 134.0], [31.5, 132.0]], description: 'Japonya güneyi için mega deprem riski.' },
-            { id: 'gap_cascadia', name: 'Cascadia', riskLevel: 'Kritik', probability: '%30 (M8+)', region: 'ABD', coordinates: [[50.0, -128.0], [48.0, -126.0], [46.0, -125.0], [44.0, -125.0], [40.5, -124.5]], description: 'Kuzey Amerika batı kıyısı riski.' }
+        // Tarihsel depremler
+        const TR_RAW = [
+            { id: 'tr1', name: '1912 Mürefte', mag: 7.3, date: '9 Ağu 1912', lat: 40.70, lng: 27.20, desc: 'Trakya\'da büyük hasar.' },
+            { id: 'tr2', name: '1930 Hakkari', mag: 7.2, date: '7 May 1930', lat: 38.10, lng: 44.80, desc: 'İran sınırında 2500+ kayıp.' },
+            { id: 'tr3', name: '1939 Erzincan', mag: 7.9, date: '27 Ara 1939', lat: 39.77, lng: 39.53, desc: 'Cumhuriyet tarihinin en büyüğü, 33.000 vefat.' },
+            { id: 'tr4', name: '1943 Tosya-Ladik', mag: 7.2, date: '26 Kas 1943', lat: 41.05, lng: 33.72, desc: 'KAF batıya göçü.' },
+            { id: 'tr5', name: '1944 Bolu-Gerede', mag: 7.2, date: '1 Şub 1944', lat: 40.80, lng: 32.20, desc: 'Bolu ve çevresinde ağır yıkım.' },
+            { id: 'tr6', name: '1953 Yenice-Gönen', mag: 7.2, date: '18 Mar 1953', lat: 40.02, lng: 27.53, desc: 'Güney Marmara fayı.' },
+            { id: 'tr7', name: '1970 Gediz', mag: 7.2, date: '28 Mar 1970', lat: 39.20, lng: 29.50, desc: 'Batı Anadolu grabeni.' },
+            { id: 'tr8', name: '1976 Çaldıran', mag: 7.5, date: '24 Kas 1976', lat: 39.10, lng: 44.00, desc: 'Kış şartlarında 3840 vefat.' },
+            { id: 'tr9', name: '1999 Gölcük', mag: 7.4, date: '17 Ağu 1999', lat: 40.70, lng: 29.91, desc: '17.480+ vefat.' },
+            { id: 'tr10', name: '1999 Düzce', mag: 7.2, date: '12 Kas 1999', lat: 40.82, lng: 31.16, desc: '845 vefat.' },
+            { id: 'tr11', name: '2011 Van', mag: 7.2, date: '23 Eki 2011', lat: 38.63, lng: 43.48, desc: 'Erciş\'te büyük yıkım.' },
+            { id: 'tr13', name: '2020 Elazığ (Sivrice)', mag: 6.8, date: '24 Oca 2020', lat: 38.38, lng: 39.07, desc: 'Elazığ ve Malatya\'da yıkım, 40+ can kaybı.' },
+            { id: 'tr12', name: '2023 K.Maraş', mag: 7.7, date: '6 Şub 2023', lat: 37.28, lng: 37.03, desc: 'Asrın felaketi. Ana şok ve artçıların büyük bölümü DAF üzerinde.' },
+            { id: 'tr14', name: '2023 Elbistan', mag: 7.5, date: '6 Şub 2023', lat: 38.00, lng: 37.20, desc: 'Aynı gün ikinci büyük şok (Kahramanmaraş\'ın kuzeydoğusu).' }
+        ].map(q => ({ ...q, loc: 'Türkiye' }));
+
+        const WORLD_RAW = [
+            { id: 'w1', name: '1908 Messina', mag: 7.1, date: '28 Ara 1908', lat: 38.15, lng: 15.61, loc: 'İtalya', desc: 'Avrupa tarihinin en ölümcül depremlerinden biri.' },
+            { id: 'w2', name: '1915 Avezzano', mag: 7.0, date: '13 Oca 1915', lat: 42.01, lng: 13.52, loc: 'İtalya', desc: 'Orta İtalya\'da büyük can kaybı.' },
+            { id: 'w3', name: '1953 İyonya Adaları', mag: 7.2, date: '12 Ağu 1953', lat: 38.18, lng: 20.57, loc: 'Yunanistan', desc: 'Kefalonya ve Zakintos\'ta yoğun yıkım.' },
+            { id: 'w4', name: '1977 Vrancea', mag: 7.5, date: '4 Mar 1977', lat: 45.77, lng: 26.76, loc: 'Romanya', desc: 'Bükreş\'te çok sayıda bina çöktü.' },
+            { id: 'w5', name: '1980 Irpinia', mag: 6.9, date: '23 Kas 1980', lat: 40.91, lng: 15.36, loc: 'İtalya', desc: 'Güney İtalya\'da büyük yıkım.' },
+            { id: 'w6', name: '1948 Aşkabat', mag: 7.3, date: '6 Eki 1948', lat: 37.95, lng: 58.32, loc: 'Türkmenistan', desc: 'Şehir büyük ölçüde yıkıldı.' },
+            { id: 'w7', name: '1978 Tabas', mag: 7.4, date: '16 Eyl 1978', lat: 33.30, lng: 57.40, loc: 'İran', desc: 'Binlerce can kaybı.' },
+            { id: 'w8', name: '1990 Manjil-Rudbar', mag: 7.4, date: '21 Haz 1990', lat: 36.96, lng: 49.40, loc: 'İran', desc: 'Kuzey İran\'da büyük yıkım.' },
+            { id: 'w9', name: '2005 Keşmir', mag: 7.6, date: '8 Eki 2005', lat: 34.49, lng: 73.62, loc: 'Pakistan', desc: 'Dağlık bölgede köyler yok oldu.' },
+            { id: 'w10', name: '2008 Sichuan', mag: 7.9, date: '12 May 2008', lat: 31.00, lng: 103.40, loc: 'Çin', desc: 'Yakın tarihin en ölümcül olaylarından.' },
+            { id: 'w11', name: '1976 Tangshan', mag: 7.6, date: '28 Tem 1976', lat: 39.60, lng: 118.20, loc: 'Çin', desc: 'Çok yüksek can kaybı.' },
+            { id: 'w12', name: '1960 Valdivia', mag: 9.5, date: '22 May 1960', lat: -39.82, lng: -73.24, loc: 'Şili', desc: 'Kaydedilmiş en büyük deprem.' },
+            { id: 'w13', name: '1964 Alaska', mag: 9.2, date: '27 Mar 1964', lat: 61.04, lng: -147.73, loc: 'ABD', desc: 'Kuzey Amerika\'nın en büyüğü.' },
+            { id: 'w14', name: '2004 Sumatra', mag: 9.1, date: '26 Ara 2004', lat: 3.31, lng: 95.85, loc: 'Endonezya', desc: 'Ölümcül tsunami.' },
+            { id: 'w15', name: '2011 Tohoku', mag: 9.1, date: '11 Mar 2011', lat: 38.29, lng: 142.37, loc: 'Japonya', desc: 'Fukuşima nükleer kazasına yol açtı.' },
+            { id: 'w16', name: '1970 Ancash', mag: 7.9, date: '31 May 1970', lat: -9.19, lng: -78.84, loc: 'Peru', desc: 'Yungay\'ı yutan heyelan.' },
+            { id: 'w17', name: '1985 Michoacán', mag: 8.0, date: '19 Eyl 1985', lat: 18.44, lng: -102.36, loc: 'Meksika', desc: 'Mexico City\'de büyük yıkım.' },
+            { id: 'w18', name: '2010 Haiti', mag: 7.0, date: '12 Oca 2010', lat: 18.44, lng: -72.57, loc: 'Haiti', desc: 'Başkent büyük ölçüde yok oldu.' }
         ];
 
-        const historicalEarthquakes = [
-            // Güncel
-            { id: 201, name: 'Kamçatka', date: '29 Tem 2025', magnitude: 8.8, coordinates: [52.50, 160.24], location: 'Rusya', fault: 'Kuril-Kamçatka', details: '1952\'den sonraki en büyük olay.' },
-            { id: 202, name: 'Noto Yarımadası', date: '1 Oca 2024', magnitude: 7.5, coordinates: [37.50, 137.24], location: 'Japonya', fault: 'Japon Denizi', details: 'Yılbaşı günü gerçekleşen yıkıcı deprem.' },
-            { id: 203, name: 'Hualien', date: '3 Nis 2024', magnitude: 7.4, coordinates: [23.82, 121.56], location: 'Tayvan', fault: 'Boyuna Vadi', details: 'Son 25 yılın en büyüğü.' },
-            // Türkiye
-            { id: 1, name: 'Erzincan', date: '1939', magnitude: 7.9, coordinates: [39.77, 39.53], location: 'Erzincan, TR', fault: 'KAF', details: '33.000 can kaybı, en büyük deprem.' },
-            { id: 2, name: 'Gölcük', date: '1999', magnitude: 7.4, coordinates: [40.70, 29.91], location: 'Kocaeli, TR', fault: 'KAF', details: 'Marmara bölgesinde büyük yıkım.' },
-            { id: 3, name: 'Van', date: '2011', magnitude: 7.2, coordinates: [38.63, 43.48], location: 'Van, TR', fault: 'Bindirme Fayı', details: 'Erciş ilçesinde ağır hasar.' },
-            { id: 4, name: 'Kahramanmaraş', date: '6 Şub 2023', magnitude: 7.7, coordinates: [37.28, 37.03], location: 'Pazarcık, TR', fault: 'DAF', details: 'Asrın felaketi, 11 il etkilendi.' },
-            { id: 5, name: 'Elbistan', date: '6 Şub 2023', magnitude: 7.6, coordinates: [38.08, 37.17], location: 'Elbistan, TR', fault: 'Çardak Fayı', details: 'İkinci büyük şok.' },
-            { id: 6, name: 'Çaldıran', date: '1976', magnitude: 7.5, coordinates: [39.10, 44.00], location: 'Van, TR', fault: 'Çaldıran Fayı', details: 'Kış şartlarında büyük can kaybı.' },
-            { id: 7, name: 'Gediz', date: '1970', magnitude: 7.2, coordinates: [39.20, 29.50], location: 'Kütahya, TR', fault: 'Graben Sistemi', details: 'Batı Anadolu\'nun yıkıcı depremi.' },
-            { id: 8, name: 'Ladik', date: '1943', magnitude: 7.2, coordinates: [41.05, 33.72], location: 'Kastamonu, TR', fault: 'KAF', details: 'KAF serisinin bir parçası.' },
-            { id: 9, name: 'Gerede', date: '1944', magnitude: 7.2, coordinates: [40.80, 32.20], location: 'Bolu, TR', fault: 'KAF', details: 'Bolu ve çevresinde yıkım.' },
-            { id: 10, name: 'Yenice-Gönen', date: '1953', magnitude: 7.2, coordinates: [40.02, 27.53], location: 'Çanakkale, TR', fault: 'KAF Güney', details: 'Güney Marmara fayı.' },
-            { id: 11, name: 'Mürefte', date: '1912', magnitude: 7.3, coordinates: [40.70, 27.20], location: 'Tekirdağ, TR', fault: 'Ganos Fayı', details: 'Trakya\'da büyük hasar.' },
-            // Dünya
-            { id: 101, name: 'Valdivia', date: '1960', magnitude: 9.5, coordinates: [-39.8, -73.2], location: 'Şili', fault: 'Peru-Şili', details: 'Tarihin en büyük depremi.' },
-            { id: 102, name: 'Alaska', date: '1964', magnitude: 9.2, coordinates: [61.0, -147.7], location: 'Alaska, ABD', fault: 'Aleut', details: 'Kuzey Amerika\'nın en büyüğü.' },
-            { id: 103, name: 'Sumatra', date: '2004', magnitude: 9.1, coordinates: [3.3, 95.8], location: 'Endonezya', fault: 'Sunda', details: 'Devasa tsunamiye yol açtı.' },
-            { id: 104, name: 'Tohoku', date: '2011', magnitude: 9.1, coordinates: [38.3, 142.4], location: 'Japonya', fault: 'Japonya Çukuru', details: 'Fukuşima felaketini tetikledi.' },
-            { id: 105, name: 'Kamçatka', date: '1952', magnitude: 9.0, coordinates: [52.7, 159.5], location: 'Rusya', fault: 'Kuril-Kamçatka', details: 'Büyük tsunami üretti.' },
-            { id: 106, name: 'Maule', date: '2010', magnitude: 8.8, coordinates: [-35.9, -72.7], location: 'Şili', fault: 'Peru-Şili', details: 'Dünya eksenini kaydırdı.' },
-            { id: 107, name: 'Ekvador', date: '1906', magnitude: 8.8, coordinates: [1.0, -81.5], location: 'Ekvador', fault: 'Nazca', details: 'Tarihsel büyük deprem.' },
-            { id: 108, name: 'Mexico City', date: '1985', magnitude: 8.0, coordinates: [18.4, -102.4], location: 'Meksika', fault: 'Cocos', details: 'Başkenti yıkan deprem.' },
-            { id: 109, name: 'Sichuan', date: '2008', magnitude: 7.9, coordinates: [31.0, 103.4], location: 'Çin', fault: 'Longmenshan', details: 'Büyük can kaybı.' },
-            { id: 110, name: 'Nepal', date: '2015', magnitude: 7.8, coordinates: [28.2, 84.7], location: 'Nepal', fault: 'Himalaya', details: 'Everest\'te çığ düşürdü.' },
-            { id: 111, name: 'Tangshan', date: '1976', magnitude: 7.6, coordinates: [39.6, 118.2], location: 'Çin', fault: 'Bilinmiyor', details: '20. yy en ölümcül depremi.' },
-            { id: 112, name: 'Haiti', date: '2010', magnitude: 7.0, coordinates: [18.4, -72.5], location: 'Haiti', fault: 'Enriquillo', details: 'Başkenti yok etti.' }
+        const parseYear = (d) => parseInt(d.split(' ').pop(), 10);
+        const TR_HISTORY = TR_RAW.map(q => ({ ...q, year: parseYear(q.date) }));
+        const ALL_HISTORY = [...TR_RAW, ...WORLD_RAW].map(q => ({ ...q, year: parseYear(q.date) }));
+
+        // Yerleşim yerleri: il merkezleri (yaklaşık koordinatlar)
+        const CITIES = [
+            ['İstanbul', 41.01, 28.98], ['Ankara', 39.93, 32.86], ['İzmir', 38.42, 27.14], ['Bursa', 40.19, 29.06],
+            ['Antalya', 36.90, 30.70], ['Adana', 37.00, 35.32], ['Konya', 37.87, 32.48], ['Gaziantep', 37.07, 37.38],
+            ['Şanlıurfa', 37.17, 38.79], ['Mersin', 36.80, 34.64], ['Diyarbakır', 37.91, 40.24], ['Kayseri', 38.73, 35.49],
+            ['Eskişehir', 39.78, 30.52], ['Samsun', 41.29, 36.33], ['Trabzon', 41.00, 39.73], ['Erzurum', 39.90, 41.27],
+            ['Van', 38.50, 43.38], ['Malatya', 38.35, 38.31], ['Elazığ', 38.67, 39.22], ['Erzincan', 39.75, 39.50],
+            ['Kahramanmaraş', 37.58, 36.94], ['Hatay', 36.20, 36.16], ['Adıyaman', 37.76, 38.28], ['Kocaeli', 40.77, 29.94],
+            ['Sakarya', 40.78, 30.40], ['Düzce', 40.84, 31.16], ['Bolu', 40.74, 31.61], ['Denizli', 37.78, 29.09],
+            ['Manisa', 38.62, 27.43], ['Aydın', 37.85, 27.85], ['Muğla', 37.22, 28.36], ['Balıkesir', 39.65, 27.89],
+            ['Çanakkale', 40.15, 26.41], ['Tekirdağ', 40.98, 27.51], ['Edirne', 41.68, 26.56], ['Kastamonu', 41.39, 33.78],
+            ['Sivas', 39.75, 37.02], ['Tokat', 40.31, 36.55], ['Çorum', 40.55, 34.95], ['Afyonkarahisar', 38.76, 30.54],
+            ['Kütahya', 39.42, 29.98], ['Isparta', 37.76, 30.55], ['Burdur', 37.72, 30.29], ['Bitlis', 38.40, 42.11],
+            ['Muş', 38.74, 41.49], ['Ağrı', 39.72, 43.05], ['Kars', 40.60, 43.10], ['Ordu', 40.98, 37.88],
+            ['Rize', 41.02, 40.52], ['Giresun', 40.91, 38.39], ['Kırıkkale', 39.85, 33.51], ['Osmaniye', 37.07, 36.25],
+            ['Kilis', 36.72, 37.12], ['Hakkari', 37.58, 43.74], ['Şırnak', 37.52, 42.46], ['Siirt', 37.93, 41.94],
+            ['Batman', 37.89, 41.13], ['Mardin', 37.31, 40.74], ['Tunceli', 39.11, 39.55], ['Bingöl', 38.88, 40.50],
+            ['Karaman', 37.18, 33.22], ['Niğde', 37.97, 34.68], ['Aksaray', 38.37, 34.03], ['Nevşehir', 38.62, 34.72],
+            ['Kırşehir', 39.15, 34.16], ['Yozgat', 39.82, 34.81], ['Amasya', 40.65, 35.83], ['Çankırı', 40.60, 33.61],
+            ['Zonguldak', 41.45, 31.79], ['Bartın', 41.63, 32.34], ['Karabük', 41.20, 32.62], ['Kırklareli', 41.73, 27.22],
+            ['Uşak', 38.68, 29.41], ['Bilecik', 40.14, 29.98], ['Yalova', 40.66, 29.27], ['Bayburt', 40.26, 40.22],
+            ['Ardahan', 41.11, 42.70], ['Iğdır', 39.92, 44.05], ['Artvin', 41.18, 41.82]
         ];
 
-        // --- ÜLKE LİSTESİ ---
-        const countryList = [
-            { name: "Tüm Dünya", code: "All" },
-            { name: "Türkiye", code: "Turkey" },
-            { name: "Japonya", code: "Japan" },
-            { name: "Endonezya", code: "Indonesia" },
-            { name: "Şili", code: "Chile" },
-            { name: "ABD (Amerika)", code: "USA" },
-            { name: "Meksika", code: "Mexico" },
-            { name: "Çin", code: "China" },
-            { name: "Yunanistan", code: "Greece" },
-            { name: "İtalya", code: "Italy" },
-            { name: "Rusya", code: "Russia" },
-            { name: "Yeni Zelanda", code: "New Zealand" }
+        const PRIORITY_REGIONS = [
+            { name: 'Marmara', provinces: 'İstanbul, Kocaeli, Sakarya, Yalova, Bursa, Bilecik, Çanakkale, Balıkesir' },
+            { name: 'Ege', provinces: 'İzmir, Manisa, Aydın, Denizli, Muğla, Uşak' },
+            { name: 'İç Anadolu', provinces: 'Kırıkkale, Kırşehir' },
+            { name: '2023 depremlerinden etkilenen 11 il', provinces: 'Adana, Adıyaman, Diyarbakır, Elazığ, Gaziantep, Hatay, Kahramanmaraş, Kilis, Malatya, Osmaniye, Şanlıurfa' }
         ];
 
-        function TurkiyeDepremHaritasi() {
-            const [selectedFeature, setSelectedFeature] = React.useState(null);
-            const [activeLayers, setActiveLayers] = React.useState({ faults: true, quakes: true, gaps: false, liveQuakes: false });
-            const [sidebarOpen, setSidebarOpen] = React.useState(false);
-            const [liveEarthquakeData, setLiveEarthquakeData] = React.useState([]);
-            const [loadingLive, setLoadingLive] = React.useState(false);
-            const [selectedCountry, setSelectedCountry] = React.useState("All");
-            
-            const mapContainerRef = React.useRef(null);
-            const mapInstanceRef = React.useRef(null);
-            const layersRef = React.useRef({ faults: [], quakes: [], gaps: [], liveQuakes: [] });
+        const PREP_ITEMS = [
+            { id: 'bag', text: 'Acil durum çantası hazırla (su, konserve, el feneri, pil, ilaç, düdük)' },
+            { id: 'bulusma', text: 'Ailenle bir buluşma noktası ve yedek plan belirle' },
+            { id: 'vana', text: 'Doğalgaz ve su vanalarının yerini öğren' },
+            { id: 'esya', text: 'Yüksek raflardaki ağır eşyaları sabitle veya indir' },
+            { id: 'bina', text: 'Binanın deprem durumunu ve güçlendirme durumunu öğren' },
+            { id: 'toplanma', text: 'En yakın toplanma alanını bul' },
+            { id: 'kisiler', text: 'Acil kişileri telefona kaydet' }
+        ];
 
-            const fetchLiveEarthquakes = async () => {
-                if (liveEarthquakeData.length > 0 && selectedCountry === "All") return;
-                setLoadingLive(true);
-                const now = new Date();
-                const yesterday = new Date(now);
-                yesterday.setDate(yesterday.getDate() - 1);
-                const startTime = yesterday.toISOString();
-                const url = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${startTime}&minmagnitude=4&maxmagnitude=7`;
+        // --- YARDIMCILAR ---
+        const histColor = (m) => (m >= 9 ? '#e11d48' : m >= 8 ? '#ef4444' : '#f97316');
+        const liveColor = (m) => (m >= 5 ? '#f43f5e' : m >= 4 ? '#f59e0b' : '#10b981');
+        const fmtDate = (ms) => new Date(ms).toLocaleString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const toRad = (d) => (d * Math.PI) / 180;
+        const fmtNum = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '—');
 
-                try {
-                    const response = await fetch(url);
-                    const data = await response.json();
-                    setLiveEarthquakeData(data.features);
-                } catch (error) {
-                    alert("Veri çekilemedi. İnternet bağlantısını kontrol edin.");
-                } finally {
-                    setLoadingLive(false);
-                }
-            };
+        const haversine = (a, b) => {
+            const R = 6371;
+            const dLat = toRad(b[0] - a[0]);
+            const dLng = toRad(b[1] - a[1]);
+            const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(x));
+        };
 
-            const initMap = () => {
-                if (!window.L || mapInstanceRef.current) return;
-                const map = L.map(mapContainerRef.current, { zoomControl: false }).setView([25.0, 0.0], 2);
-                L.control.zoom({ position: 'bottomright' }).addTo(map);
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CARTO & USGS', subdomains: 'abcd', maxZoom: 19, minZoom: 2, noWrap: true }).addTo(map);
-                mapInstanceRef.current = map;
-                updateLayers();
-            };
+        const nearestCity = (lat, lng) => {
+            let best = null;
+            CITIES.forEach(([name, la, lo]) => {
+                const km = haversine([lat, lng], [la, lo]);
+                if (!best || km < best.km) best = { name, km };
+            });
+            return best;
+        };
 
-            React.useEffect(() => { initMap(); }, []);
+        const distToSegmentKm = (p, a, b) => {
+            const k = Math.cos(toRad(p[0]));
+            const ax = (a[1] - p[1]) * 111.32 * k, ay = (a[0] - p[0]) * 110.57;
+            const bx = (b[1] - p[1]) * 111.32 * k, by = (b[0] - p[0]) * 110.57;
+            const dx = bx - ax, dy = by - ay;
+            const len2 = dx * dx + dy * dy;
+            let t = len2 === 0 ? 0 : -(ax * dx + ay * dy) / len2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(ax + t * dx, ay + t * dy);
+        };
+        const distToLine = (p, coords) => {
+            let min = Infinity;
+            for (let i = 0; i < coords.length - 1; i++) {
+                const d = distToSegmentKm(p, coords[i], coords[i + 1]);
+                if (d < min) min = d;
+            }
+            return min;
+        };
 
-            const updateLayers = () => {
-                const map = mapInstanceRef.current;
-                if (!map || !window.L) return;
+        const parseGeo = (json) => {
+            const lines = [], areas = [];
+            const feats = json.type === 'FeatureCollection' ? json.features
+                : json.type === 'Feature' ? [json]
+                : [{ type: 'Feature', geometry: json, properties: {} }];
+            const toLL = (c) => [c[1], c[0]];
+            feats.forEach((f, i) => {
+                const g = f.geometry;
+                if (!g) return;
+                const p = f.properties || {};
+                const name = p.ad || p.name || p.NAME || p.Ad || `Öğe ${i + 1}`;
+                const risk = p.risk || p.RISK || null;
+                if (g.type === 'LineString') lines.push({ name, risk, coordinates: g.coordinates.map(toLL) });
+                else if (g.type === 'MultiLineString') g.coordinates.forEach(seg => lines.push({ name, risk, coordinates: seg.map(toLL) }));
+                else if (g.type === 'Polygon') areas.push({ name, risk, rings: g.coordinates.map(r => r.map(toLL)) });
+                else if (g.type === 'MultiPolygon') g.coordinates.forEach(poly => areas.push({ name, risk, rings: poly.map(r => r.map(toLL)) }));
+            });
+            return { lines, areas };
+        };
 
-                Object.keys(layersRef.current).forEach(key => {
-                    layersRef.current[key].forEach(layer => map.removeLayer(layer));
-                    layersRef.current[key] = [];
+        // --- VERİ KAYNAKLARI ---
+        const usgsUrl = ({ hours, minmag, bbox, limit }) => {
+            const p = new URLSearchParams({
+                format: 'geojson',
+                starttime: new Date(Date.now() - hours * 3600e3).toISOString().slice(0, 19),
+                minmagnitude: String(minmag),
+                orderby: 'time',
+                limit: String(limit)
+            });
+            if (bbox) {
+                p.set('minlatitude', String(bbox.minLat));
+                p.set('maxlatitude', String(bbox.maxLat));
+                p.set('minlongitude', String(bbox.minLng));
+                p.set('maxlongitude', String(bbox.maxLng));
+            }
+            return `https://earthquake.usgs.gov/fdsnws/event/1/query?${p.toString()}`;
+        };
+
+        const fetchUsgs = async (opts) => {
+            const res = await fetch(usgsUrl(opts));
+            if (!res.ok) throw new Error(`USGS HTTP ${res.status}`);
+            const data = await res.json();
+            return (data.features || []).map(f => ({
+                id: f.id,
+                lng: f.geometry.coordinates[0],
+                lat: f.geometry.coordinates[1],
+                depth: f.geometry.coordinates[2],
+                mag: Number(f.properties.mag ?? 0),
+                place: f.properties.place || 'Bilinmeyen konum',
+                time: f.properties.time,
+                src: 'USGS'
+            }));
+        };
+
+        // AFAD yerel saat (UTC+3) kullanır; tarih biçimi yoksa +03:00 ekliyoruz
+        const parseAfadDate = (s) => Date.parse(/([zZ]|[+-]\d{2}:?\d{2})$/.test(s) ? s : s + '+03:00');
+        const fmtTR = (d) => new Date(d.getTime() + 3 * 3600e3).toISOString().slice(0, 19);
+        const fetchAfad = async (hours) => {
+            const end = new Date(), start = new Date(end.getTime() - hours * 3600e3);
+            const url = `https://deprem.afad.gov.tr/apiv2/event/filter?start=${fmtTR(start)}&end=${fmtTR(end)}&minmag=3`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`AFAD HTTP ${res.status}`);
+            const data = await res.json();
+            return (Array.isArray(data) ? data : [])
+                .map(e => ({
+                    id: String(e.eventID ?? `${e.date}-${e.latitude}`),
+                    lng: Number(e.longitude),
+                    lat: Number(e.latitude),
+                    depth: Number(e.depth),
+                    mag: Number(e.magnitude ?? e.mag ?? 0),
+                    place: e.location || 'Türkiye',
+                    time: parseAfadDate(String(e.date)),
+                    src: 'AFAD'
+                }))
+                .filter(e => Number.isFinite(e.lat) && Number.isFinite(e.lng));
+        };
+
+        // --- ANALİZ FONKSİYONLARI ---
+        const gutenbergStats = (features, mc = 3.0) => {
+            const mags = features.map(f => f.mag).filter(m => m >= mc);
+            if (mags.length < 5) return null;
+            const mean = mags.reduce((a, b) => a + b, 0) / mags.length;
+            const b = Math.LOG10E / (mean - (mc - 0.05));
+            const maxM = Math.max(...mags);
+            const pts = [];
+            for (let x = mc; x <= maxM + 1e-9; x += 0.1) {
+                const n = mags.filter(v => v >= x - 1e-9).length;
+                if (n > 0) pts.push({ x, y: Math.log10(n) });
+            }
+            return { n: mags.length, b, mc, pts };
+        };
+
+        // Son 7 günde 30 km çapında en az 5 depremlik kümeler
+        const findClusters = (features) => {
+            const now = Date.now();
+            const week = features.filter(f => now - f.time <= 7 * 864e5 && f.mag >= 2.5);
+            const scored = week.map(a => ({ a, neigh: week.filter(b => haversine([a.lat, a.lng], [b.lat, b.lng]) <= 30) }));
+            scored.sort((x, y) => y.neigh.length - x.neigh.length);
+            const chosen = [];
+            scored.forEach(c => {
+                if (c.neigh.length < 5) return;
+                if (chosen.some(ch => haversine([ch.lat, ch.lng], [c.a.lat, c.a.lng]) <= 30)) return;
+                chosen.push({
+                    lat: c.a.lat,
+                    lng: c.a.lng,
+                    n: c.neigh.length,
+                    maxMag: Math.max(...c.neigh.map(n => n.mag)),
+                    city: nearestCity(c.a.lat, c.a.lng)
                 });
+            });
+            return chosen.slice(0, 5);
+        };
 
-                if (activeLayers.faults) {
-                    faultLines.forEach(fault => {
-                        const options = { color: fault.color, weight: 2, opacity: 0.7 };
-                        const addPoly = (coords) => {
-                            const polyline = L.polyline(coords, options).addTo(map);
-                            polyline.on('click', () => { setSelectedFeature({...fault, dataType: 'fault'}); setSidebarOpen(true); });
-                            layersRef.current.faults.push(polyline);
-                        };
-                        Array.isArray(fault.coordinates[0][0]) ? fault.coordinates.forEach(addPoly) : addPoly(fault.coordinates);
-                    });
+        // A-B çizgisi boyunca, ±40 km bandındaki depremlerin derinlik kesiti
+        const sectionData = (a, b, features) => {
+            const len = haversine([a.lat, a.lng], [b.lat, b.lng]);
+            if (len < 1) return null;
+            const k = Math.cos(toRad(a.lat));
+            const toXY = (p) => [(p.lng - a.lng) * 111.32 * k, (p.lat - a.lat) * 110.57];
+            const [bx, by] = toXY(b);
+            const ulen = Math.hypot(bx, by);
+            const ux = bx / ulen, uy = by / ulen;
+            const pts = [];
+            features.forEach(f => {
+                if (!Number.isFinite(f.depth)) return;
+                const [px, py] = toXY(f);
+                const t = px * ux + py * uy;
+                const c = Math.abs(-px * uy + py * ux);
+                if (t >= -5 && t <= ulen + 5 && c <= 40) pts.push({ t: Math.max(0, t), depth: f.depth, mag: f.mag, place: f.place, id: f.id });
+            });
+            const maxDepth = Math.max(50, ...pts.map(p => p.depth));
+            return { len: ulen, pts, maxDepth };
+        };
+
+        const loadChecks = () => {
+            try { return JSON.parse(localStorage.getItem(CHECK_KEY) || '{}'); } catch (e) { return {}; }
+        };
+
+        // --- BİLEŞENLER ---
+        const Ico = ({ size = 16, className = '', children }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+                {children}
+            </svg>
+        );
+
+        const Stat = ({ label, value, color }) => (
+            <div className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-2 min-w-0">
+                <div className="text-[10px] uppercase tracking-wider text-slate-400 truncate">{label}</div>
+                <div className="font-semibold mt-0.5 text-[13px] truncate" style={color ? { color } : {}}>{value}</div>
+            </div>
+        );
+
+        const LayerRow = ({ on, onClick, icon, title, sub, color, disabled }) => (
+            <button
+                onClick={onClick}
+                disabled={disabled}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition ${disabled ? 'opacity-40 cursor-not-allowed border-transparent' : on ? 'bg-white/[0.05] border-white/15 hover:bg-white/[0.08]' : 'border-transparent hover:bg-white/[0.04]'}`}
+            >
+                <span className="grid place-items-center w-8 h-8 rounded-lg shrink-0" style={{ background: on && !disabled ? color + '26' : 'rgba(148,163,184,0.08)', color: on && !disabled ? color : '#64748b' }}>
+                    {icon}
+                </span>
+                <span className="flex-1 min-w-0">
+                    <span className="block text-[13px] font-semibold">{title}</span>
+                    <span className="block text-[11px] text-slate-400 truncate">{sub}</span>
+                </span>
+                <span className={`relative w-9 h-5 rounded-full transition shrink-0 ${on && !disabled ? '' : 'bg-slate-700'}`} style={on && !disabled ? { background: color } : {}}>
+                    <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${on && !disabled ? 'left-[18px]' : 'left-0.5'}`} />
+                </span>
+            </button>
+        );
+
+        const Seg = ({ value, onChange, options }) => (
+            <div className="grid gap-1 p-1 rounded-xl bg-black/25 border border-white/10" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+                {options.map(o => (
+                    <button
+                        key={o.value}
+                        onClick={() => onChange(o.value)}
+                        className={`text-[11px] py-1.5 rounded-lg font-semibold transition whitespace-nowrap ${value === o.value ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'}`}
+                    >
+                        {o.label}
+                    </button>
+                ))}
+            </div>
+        );
+
+        const Tabs = ({ value, onChange, options }) => (
+            <div className="grid gap-1 p-1 rounded-xl bg-black/25 border border-white/10 mb-3" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+                {options.map(o => (
+                    <button
+                        key={o.value}
+                        onClick={() => onChange(o.value)}
+                        className={`text-[11px] py-1.5 rounded-lg font-semibold transition whitespace-nowrap ${value === o.value ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-slate-200'}`}
+                    >
+                        {o.label}
+                    </button>
+                ))}
+            </div>
+        );
+
+        const SectionTitle = ({ children }) => (
+            <div className="text-[10px] font-bold tracking-[.16em] text-slate-500 uppercase px-1 mb-1.5">{children}</div>
+        );
+
+        const DecadeChart = ({ data }) => {
+            if (!data.length) return <p className="text-[11px] text-slate-500">Veri yok.</p>;
+            const max = Math.max(...data.map(d => d.n), 1);
+            const w = 300, h = 80, bw = w / data.length;
+            return (
+                <svg viewBox={`0 0 ${w} ${h + 14}`} className="w-full h-auto">
+                    {data.map((d, i) => {
+                        const bh = (d.n / max) * (h - 4);
+                        return (
+                            <g key={d.d}>
+                                <rect x={i * bw + 2} y={h - bh} width={bw - 4} height={Math.max(bh, d.n ? 2 : 0)} rx="2" fill="#f97316" opacity="0.85">
+                                    <title>{`${d.d}'ler: ${d.n} kayıt`}</title>
+                                </rect>
+                                <text x={i * bw + bw / 2} y={h + 11} textAnchor="middle" fontSize="8" fill="#64748b">{String(d.d).slice(2)}</text>
+                            </g>
+                        );
+                    })}
+                </svg>
+            );
+        };
+
+        const GRChart = ({ pts }) => {
+            if (!pts.length) return null;
+            const w = 300, h = 120, pad = 22;
+            const minX = pts[0].x, maxX = pts[pts.length - 1].x;
+            const maxY = Math.max(...pts.map(p => p.y), 0.5);
+            const sx = (x) => pad + ((x - minX) / (maxX - minX || 1)) * (w - pad * 2);
+            const sy = (y) => h - pad - (y / maxY) * (h - pad * 2);
+            const path = pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
+            return (
+                <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto">
+                    <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} stroke="#334155" />
+                    <line x1={pad} y1={pad} x2={pad} y2={h - pad} stroke="#334155" />
+                    <path d={path} fill="none" stroke="#38bdf8" strokeWidth="2" />
+                    {pts.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="2.5" fill="#38bdf8" />)}
+                    <text x={pad} y={h - 6} fontSize="8" fill="#64748b">{minX.toFixed(1)} M</text>
+                    <text x={w - pad} y={h - 6} textAnchor="end" fontSize="8" fill="#64748b">{maxX.toFixed(1)} M</text>
+                    <text x={pad + 4} y={pad + 6} fontSize="8" fill="#64748b">log₁₀ N (≥M)</text>
+                </svg>
+            );
+        };
+
+        const SectionChart = ({ data }) => {
+            const w = 300, h = 170, pad = 30;
+            const sx = (t) => pad + (t / data.len) * (w - pad * 2);
+            const sy = (d) => pad + (d / data.maxDepth) * (h - pad * 2);
+            const ticks = [];
+            for (let d = 0; d <= data.maxDepth; d += 20) ticks.push(d);
+            return (
+                <svg viewBox={`0 0 ${w} ${h + 6}`} className="w-full h-auto">
+                    {ticks.map(d => (
+                        <g key={d}>
+                            <line x1={pad} y1={sy(d)} x2={w - pad} y2={sy(d)} stroke="#1e293b" />
+                            <text x={pad - 4} y={sy(d) + 3} textAnchor="end" fontSize="8" fill="#64748b">{d}</text>
+                        </g>
+                    ))}
+                    <text x={pad} y={pad - 12} fontSize="8" fill="#64748b">Derinlik (km)</text>
+                    <text x={pad} y={h + 2} fontSize="9" fill="#94a3b8">A</text>
+                    <text x={w - pad} y={h + 2} textAnchor="end" fontSize="9" fill="#94a3b8">B</text>
+                    {data.pts.map((p, i) => (
+                        <circle key={i} cx={sx(p.t)} cy={sy(p.depth)} r={Math.max(2.5, p.mag * 1.3)} fill={liveColor(p.mag)} opacity="0.75">
+                            <title>{`${p.place} · M${p.mag.toFixed(1)} · ${p.depth} km`}</title>
+                        </circle>
+                    ))}
+                </svg>
+            );
+        };
+
+        function App() {
+            const initHash = useMemo(() => new URLSearchParams((location.hash || '').slice(1)), []);
+
+            const [scope, setScope] = useState(() => (initHash.get('s') === 'dunya' ? 'world' : 'turkey'));
+            const [source, setSource] = useState(() => (initHash.get('src') === 'afad' ? 'afad' : 'usgs'));
+            const [selected, setSelected] = useState(null);
+            const [layers, setLayers] = useState(() => ({
+                faults: initHash.get('f') !== '0',
+                history: initHash.get('h') !== '0',
+                live: initHash.get('l') === '1'
+            }));
+            const [faultRisk, setFaultRisk] = useState(() => (['all', 'Çok yüksek', 'Yüksek', 'Orta'].includes(initHash.get('r')) ? initHash.get('r') : 'all'));
+            const [year, setYear] = useState(() => {
+                const y = parseInt(initHash.get('y'), 10);
+                return Number.isFinite(y) ? Math.min(YEAR_MAX, Math.max(YEAR_MIN, y)) : YEAR_MAX;
+            });
+            const [timeMode, setTimeMode] = useState('birikimli');
+            const [playing, setPlaying] = useState(false);
+            const [mode, setMode] = useState('browse');
+            const [query, setQuery] = useState(null);
+            const [scenario, setScenario] = useState({ on: false, mag: 6.5 });
+            const [sec, setSec] = useState({ a: null, b: null });
+            const [custom, setCustom] = useState(null);
+            const [live, setLive] = useState({ status: 'idle', features: [], updated: null, error: '' });
+            const [analysis, setAnalysis] = useState({ status: 'idle', features: [], updated: null, error: '' });
+            const [panelOpen, setPanelOpen] = useState(() => window.innerWidth >= 640);
+            const [tab, setTab] = useState('katman');
+            const [prepOpen, setPrepOpen] = useState(false);
+            const [checks, setChecks] = useState(loadChecks);
+            const [notif, setNotif] = useState(() => ('Notification' in window ? Notification.permission : 'unsupported'));
+            const [toast, setToast] = useState('');
+
+            const mapElRef = useRef(null);
+            const mapRef = useRef(null);
+            const groupRef = useRef(null);
+            const lastLayerClick = useRef(0);
+            const toastTimer = useRef(null);
+            const seenRef = useRef(new Set());
+
+            const showToast = useCallback((msg) => {
+                setToast(msg);
+                clearTimeout(toastTimer.current);
+                toastTimer.current = setTimeout(() => setToast(''), 2800);
+            }, []);
+
+            const closeCard = useCallback(() => {
+                setSelected(null);
+                setQuery(null);
+                setScenario(s => ({ ...s, on: false }));
+                setSec({ a: null, b: null });
+            }, []);
+
+            const isTR = scope === 'turkey';
+            const effSource = isTR ? source : 'usgs';
+
+            // Harita
+            useEffect(() => {
+                const map = L.map(mapElRef.current, { zoomControl: false, attributionControl: false, maxZoom: 14 });
+                L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(map);
+                L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, pane: 'shadowPane' }).addTo(map);
+                L.control.zoom({ position: 'bottomright' }).addTo(map);
+                L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
+                groupRef.current = L.layerGroup().addTo(map);
+                mapRef.current = map;
+                return () => { map.remove(); mapRef.current = null; };
+            }, []);
+
+            // Kapsam değişince harita sınırları
+            useEffect(() => {
+                const map = mapRef.current;
+                if (!map) return;
+                if (isTR) {
+                    map.setMaxBounds(null);
+                    map.options.minZoom = 5;
+                    map.setMaxBounds([[33.5, 23.0], [44.0, 47.5]]);
+                    map.fitBounds(TURKEY_BOUNDS, { padding: [20, 20] });
+                } else {
+                    map.setMaxBounds(null);
+                    map.options.minZoom = 2;
+                    map.setView([20, 10], 2);
+                    setMode('browse');
+                    closeCard();
                 }
+            }, [scope, closeCard]);
 
-                if (activeLayers.gaps) {
-                    seismicGaps.forEach(gap => {
-                        const glow = L.polyline(gap.coordinates, { color: '#d946ef', weight: 10, opacity: 0.3 }).addTo(map);
-                        const line = L.polyline(gap.coordinates, { color: '#d946ef', weight: 4, dashArray: '10,10' }).addTo(map);
-                        line.on('click', () => { setSelectedFeature({...gap, dataType: 'gap'}); setSidebarOpen(true); });
-                        layersRef.current.gaps.push(glow, line);
-                    });
+            // Harita tıklamaları: tarama, sorgu veya kesit
+            useEffect(() => {
+                const map = mapRef.current;
+                if (!map) return;
+                const onMapClick = (e) => {
+                    if (Date.now() - lastLayerClick.current < 100) return;
+                    if (mode === 'browse') { closeCard(); return; }
+                    const { lat, lng } = e.latlng;
+                    const inTR = lat >= TURKEY_BBOX.minLat && lat <= TURKEY_BBOX.maxLat && lng >= TURKEY_BBOX.minLng && lng <= TURKEY_BBOX.maxLng;
+                    if (!inTR) {
+                        showToast('Bu araç yalnızca Türkiye sınırları içinde çalışır.');
+                        return;
+                    }
+                    if (mode === 'query') {
+                        setQuery({ lat, lng });
+                        setScenario(s => ({ ...s, on: false }));
+                        setSelected({ type: 'query', lat, lng });
+                        return;
+                    }
+                    if (mode === 'section') {
+                        if (!sec.a) {
+                            setSec({ a: { lat, lng }, b: null });
+                            showToast('İkinci noktayı tıklayın');
+                        } else {
+                            if (!analysis.features.length) {
+                                showToast('Analiz verisi henüz yüklenmedi. Birkaç saniye sonra tekrar deneyin.');
+                                return;
+                            }
+                            setSec({ a: sec.a, b: { lat, lng } });
+                            setSelected({ type: 'section' });
+                        }
+                    }
+                };
+                map.on('click', onMapClick);
+                return () => map.off('click', onMapClick);
+            }, [mode, closeCard, showToast, sec, analysis.features]);
+
+            // Adres çubuğunda durum (paylaşım)
+            useEffect(() => {
+                const p = new URLSearchParams({
+                    s: isTR ? 'tr' : 'dunya',
+                    src: source,
+                    f: layers.faults ? '1' : '0',
+                    h: layers.history ? '1' : '0',
+                    l: layers.live ? '1' : '0',
+                    r: faultRisk,
+                    y: String(year)
+                });
+                try { history.replaceState(null, '', '#' + p.toString()); } catch (e) { /* file:// bazı tarayıcılarda engelleyebilir */ }
+            }, [scope, source, layers, faultRisk, year]);
+
+            // Canlı veri
+            const fetchLive = useCallback(async () => {
+                const useAfad = isTR && source === 'afad';
+                setLive(s => ({ ...s, status: 'loading', error: '' }));
+                try {
+                    const features = useAfad
+                        ? await fetchAfad(24)
+                        : await fetchUsgs({ hours: 24, minmag: isTR ? 3 : 4.5, bbox: isTR ? TURKEY_BBOX : null, limit: 500 });
+                    setLive({ status: 'ok', features, updated: new Date(), error: '' });
+                } catch (e) {
+                    console.error(e);
+                    setLive(s => ({
+                        ...s,
+                        status: 'error',
+                        error: useAfad
+                            ? 'AFAD verisi alınamadı. Tarayıcı AFAD\'a erişimi engelliyor olabilir; USGS kaynağına geçebilirsiniz.'
+                            : 'Canlı veri alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'
+                    }));
                 }
+            }, [isTR, source]);
 
-                if (activeLayers.quakes) {
-                    historicalEarthquakes.forEach(quake => {
-                        let color;
-                        if (quake.magnitude >= 9.0) color = '#be123c';
-                        else if (quake.magnitude >= 7.0) color = '#ef4444';
-                        else color = '#f97316';
-                        const marker = L.circleMarker(quake.coordinates, { color: color, fillColor: color, fillOpacity: 0.8, radius: quake.magnitude * 1.5 }).addTo(map);
-                        marker.on('click', () => { setSelectedFeature({...quake, dataType: 'quake'}); setSidebarOpen(true); });
-                        layersRef.current.quakes.push(marker);
-                    });
+            useEffect(() => {
+                if (!layers.live) return;
+                fetchLive();
+                const id = setInterval(fetchLive, 5 * 60 * 1000);
+                return () => clearInterval(id);
+            }, [layers.live, fetchLive]);
+
+            // Analiz verisi: Türkiye, son 30 gün, M2.5+ (USGS)
+            const loadAnalysis = useCallback(async () => {
+                setAnalysis(a => ({ ...a, status: 'loading', error: '' }));
+                try {
+                    const features = await fetchUsgs({ hours: 720, minmag: 2.5, bbox: TURKEY_BBOX, limit: 2000 });
+                    setAnalysis({ status: 'ok', features, updated: new Date(), error: '' });
+                } catch (e) {
+                    console.error(e);
+                    setAnalysis({ status: 'error', features: [], updated: null, error: 'Analiz verisi alınamadı.' });
                 }
+            }, []);
 
-                if (activeLayers.liveQuakes && liveEarthquakeData.length > 0) {
-                    const filteredData = liveEarthquakeData.filter(feature => {
-                        if (selectedCountry === "All") return true;
-                        const place = feature.properties.place || "";
-                        if (selectedCountry === "USA") return ["USA", "United States", "California", "Alaska", "Hawaii", "Nevada"].some(t => place.includes(t));
-                        return place.includes(selectedCountry);
-                    });
+            useEffect(() => {
+                if ((tab === 'analiz' || mode === 'section') && analysis.status === 'idle') loadAnalysis();
+            }, [tab, mode, analysis.status, loadAnalysis]);
 
-                    const markers = [];
-                    filteredData.forEach(feature => {
-                        const mag = feature.properties.mag;
-                        const coords = [feature.geometry.coordinates[1], feature.geometry.coordinates[0]];
-                        const quakeData = {
-                            id: feature.id, name: feature.properties.place, magnitude: mag.toFixed(1),
-                            date: new Date(feature.properties.time).toLocaleString('tr-TR'),
-                            coordinates: coords, location: feature.properties.place, fault: 'Otomatik',
-                            details: `Derinlik: ${feature.geometry.coordinates[2]} km. USGS Canlı Veri.`, dataType: 'live'
-                        };
-                        const marker = L.circleMarker(coords, { color: '#2dd4bf', fillColor: '#2dd4bf', fillOpacity: 0.6, radius: mag * 1.8, className: 'live-quake-marker' }).addTo(map);
-                        marker.on('click', () => { setSelectedFeature(quakeData); setSidebarOpen(true); });
-                        layersRef.current.liveQuakes.push(marker);
-                        markers.push(marker);
-                    });
+            // Bildirimler: Türkiye'de son 1 saatte M5+
+            useEffect(() => {
+                if (notif !== 'granted') return;
+                let first = true;
+                const check = async () => {
+                    try {
+                        const features = await fetchUsgs({ hours: 1, minmag: 5, bbox: TURKEY_BBOX, limit: 100 });
+                        features.forEach(f => {
+                            if (seenRef.current.has(f.id)) return;
+                            seenRef.current.add(f.id);
+                            if (first) return;
+                            try {
+                                new Notification(`M${f.mag.toFixed(1)} deprem`, { body: f.place, tag: f.id });
+                            } catch (e) { /* tarayıcı desteklemiyor */ }
+                        });
+                        first = false;
+                    } catch (e) { /* bir sonraki turda tekrar denenir */ }
+                };
+                check();
+                const id = setInterval(check, 2 * 60 * 1000);
+                return () => clearInterval(id);
+            }, [notif]);
 
-                    if (selectedCountry !== "All" && markers.length > 0) {
-                        const group = L.featureGroup(markers);
-                        map.fitBounds(group.getBounds(), { padding: [50, 50], maxZoom: 6 });
+            // Zaman çizelgesi
+            useEffect(() => {
+                if (!playing) return;
+                const id = setInterval(() => setYear(y => Math.min(YEAR_MAX, y + 1)), 350);
+                return () => clearInterval(id);
+            }, [playing]);
+            useEffect(() => {
+                if (playing && year >= YEAR_MAX) setPlaying(false);
+            }, [year, playing]);
+
+            // ESC
+            useEffect(() => {
+                const onKey = (e) => {
+                    if (e.key !== 'Escape') return;
+                    setPrepOpen(false);
+                    closeCard();
+                    setMode('browse');
+                };
+                window.addEventListener('keydown', onKey);
+                return () => window.removeEventListener('keydown', onKey);
+            }, [closeCard]);
+
+            // Türetilmiş veriler
+            const scopeHistory = useMemo(() => (isTR ? TR_HISTORY : ALL_HISTORY), [isTR]);
+
+            const visibleHist = useMemo(() => scopeHistory.filter(q =>
+                timeMode === 'tek' ? q.year === year : q.year <= year
+            ), [scopeHistory, year, timeMode]);
+
+            const queryInfo = useMemo(() => {
+                if (!query) return null;
+                const p = [query.lat, query.lng];
+                const allFaults = [
+                    ...FAULTS.map(f => ({ name: f.name, risk: f.risk, coords: f.coordinates })),
+                    ...(custom ? custom.lines.map(l => ({ name: l.name, risk: l.risk || 'Bilinmiyor', coords: l.coordinates })) : [])
+                ];
+                let nearest = null;
+                allFaults.forEach(f => {
+                    const km = distToLine(p, f.coords);
+                    if (!nearest || km < nearest.km) nearest = { name: f.name, risk: f.risk, km };
+                });
+                const hist = TR_HISTORY
+                    .map(q => ({ q, km: haversine(p, [q.lat, q.lng]) }))
+                    .filter(x => x.km <= 50)
+                    .sort((a, b) => a.km - b.km);
+                return { nearest, hist, city: nearestCity(query.lat, query.lng) };
+            }, [query, custom]);
+
+            const sectionResult = useMemo(() => (sec.a && sec.b ? sectionData(sec.a, sec.b, analysis.features) : null), [sec, analysis.features]);
+            const grData = useMemo(() => gutenbergStats(analysis.features), [analysis.features]);
+            const clusters = useMemo(() => findClusters(analysis.features), [analysis.features]);
+
+            const decadeData = useMemo(() => {
+                const counts = {};
+                scopeHistory.forEach(q => {
+                    const d = Math.floor(q.year / 10) * 10;
+                    counts[d] = (counts[d] || 0) + 1;
+                });
+                const keys = Object.keys(counts).map(Number);
+                if (!keys.length) return [];
+                const start = Math.min(...keys), end = Math.max(...keys);
+                const out = [];
+                for (let d = start; d <= end; d += 10) out.push({ d, n: counts[d] || 0 });
+                return out;
+            }, [scopeHistory]);
+
+            const magClasses = useMemo(() => [
+                { label: '7.0–7.4', n: scopeHistory.filter(q => q.mag >= 7.0 && q.mag < 7.5).length },
+                { label: '7.5–7.9', n: scopeHistory.filter(q => q.mag >= 7.5 && q.mag < 8.0).length },
+                { label: '8.0+', n: scopeHistory.filter(q => q.mag >= 8.0).length }
+            ], [scopeHistory]);
+
+            // Haritayı çiz
+            useEffect(() => {
+                const map = mapRef.current;
+                const group = groupRef.current;
+                if (!map || !group) return;
+                group.clearLayers();
+
+                if (layers.faults && isTR) {
+                    FAULTS
+                        .filter(f => faultRisk === 'all' || f.risk === faultRisk)
+                        .forEach(f => {
+                            const color = RISK[f.risk].color;
+                            const base = { weight: f.risk === 'Çok yüksek' ? 3 : 2, opacity: 0.85 };
+                            const poly = L.polyline(f.coordinates, { color, ...base, dashArray: f.risk === 'Orta' ? '6 6' : undefined, lineCap: 'round' })
+                                .bindTooltip(`${f.name} · ${f.risk} risk`, { sticky: true, className: 'tip' })
+                                .addTo(group);
+                            poly.on('mouseover', () => poly.setStyle({ weight: base.weight + 2, opacity: 1 }));
+                            poly.on('mouseout', () => poly.setStyle(base));
+                            poly.on('click', () => {
+                                lastLayerClick.current = Date.now();
+                                setSelected({ type: 'fault', ...f });
+                                map.fitBounds(poly.getBounds(), { padding: [60, 60], maxZoom: 9 });
+                            });
+                        });
+
+                    if (custom) {
+                        custom.areas.forEach(a => {
+                            const color = RISK[a.risk]?.color || '#64748b';
+                            L.polygon(a.rings, { color, weight: 1, fillColor: color, fillOpacity: 0.12 })
+                                .bindTooltip(a.name, { sticky: true, className: 'tip' })
+                                .on('click', () => {
+                                    lastLayerClick.current = Date.now();
+                                    setSelected({ type: 'custom', name: a.name, risk: a.risk || 'Bilinmiyor' });
+                                })
+                                .addTo(group);
+                        });
+                        custom.lines.forEach(l => {
+                            const color = RISK[l.risk]?.color || '#94a3b8';
+                            L.polyline(l.coordinates, { color, weight: 2, opacity: 0.8 })
+                                .bindTooltip(l.name, { sticky: true, className: 'tip' })
+                                .on('click', () => {
+                                    lastLayerClick.current = Date.now();
+                                    setSelected({ type: 'custom', name: l.name, risk: l.risk || 'Bilinmiyor' });
+                                })
+                                .addTo(group);
+                        });
                     }
                 }
+
+                if (layers.history) {
+                    visibleHist.forEach(q => {
+                        const color = histColor(q.mag);
+                        L.circleMarker([q.lat, q.lng], { radius: Math.max(5, q.mag * 1.6), color, weight: 1, fillColor: color, fillOpacity: 0.7 })
+                            .bindTooltip(`${q.name} · M${q.mag}`, { className: 'tip' })
+                            .on('click', () => {
+                                lastLayerClick.current = Date.now();
+                                setSelected({ ...q, type: 'history' });
+                                map.flyTo([q.lat, q.lng], Math.max(map.getZoom(), isTR ? 7 : 5), { duration: 0.8 });
+                            })
+                            .addTo(group);
+                    });
+                }
+
+                if (layers.live) {
+                    live.features.forEach(f => {
+                        const color = liveColor(f.mag);
+                        L.circleMarker([f.lat, f.lng], { radius: Math.max(4, f.mag * 2), color, weight: 1.5, fillColor: color, fillOpacity: 0.5, className: 'quake-live' })
+                            .bindTooltip(`${f.place} · M${fmtNum(f.mag)}`, { className: 'tip' })
+                            .on('click', () => {
+                                lastLayerClick.current = Date.now();
+                                setSelected({ type: 'live', ...f, date: fmtDate(f.time), loc: `Canlı · ${f.src}` });
+                            })
+                            .addTo(group);
+                    });
+                }
+
+                if (query && isTR) {
+                    if (scenario.on) {
+                        const rKm = Math.pow(10, 0.3 * scenario.mag);
+                        [1 / 3, 2 / 3, 1].forEach((frac, i) => {
+                            L.circle([query.lat, query.lng], {
+                                radius: rKm * 1000 * frac,
+                                color: '#38bdf8',
+                                weight: 1.5,
+                                dashArray: '4 6',
+                                fillColor: '#38bdf8',
+                                fillOpacity: 0.03 + i * 0.02,
+                                interactive: false
+                            }).addTo(group);
+                        });
+                    }
+                    L.circleMarker([query.lat, query.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#38bdf8', fillOpacity: 1, interactive: false }).addTo(group);
+                }
+
+                if (sec.a) {
+                    L.circleMarker([sec.a.lat, sec.a.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#a78bfa', fillOpacity: 1, interactive: false }).addTo(group);
+                }
+                if (sec.a && sec.b) {
+                    L.polyline([[sec.a.lat, sec.a.lng], [sec.b.lat, sec.b.lng]], { color: '#a78bfa', weight: 2, dashArray: '6 6', interactive: false }).addTo(group);
+                    L.circleMarker([sec.b.lat, sec.b.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#a78bfa', fillOpacity: 1, interactive: false }).addTo(group);
+                }
+            }, [layers, faultRisk, live.features, visibleHist, custom, query, scenario, isTR, sec]);
+
+            const onFile = (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = parseGeo(JSON.parse(reader.result));
+                        if (!parsed.lines.length && !parsed.areas.length) throw new Error('empty');
+                        setCustom({ name: file.name, ...parsed });
+                        showToast(`${parsed.lines.length} çizgi, ${parsed.areas.length} alan yüklendi`);
+                    } catch (err) {
+                        showToast('Dosya okunamadı. GeoJSON formatında olmalı.');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
             };
 
-            React.useEffect(() => { updateLayers(); }, [activeLayers, liveEarthquakeData, selectedCountry]);
+            const toggle = (key) => setLayers(p => ({ ...p, [key]: !p[key] }));
 
-            const toggleLayer = (l) => {
-                if (l === 'liveQuakes' && !activeLayers.liveQuakes) fetchLiveEarthquakes();
-                setActiveLayers(p => ({...p, [l]: !p[l]}));
-            };
-
-            const handleCountryChange = (e) => {
-                const country = e.target.value;
-                setSelectedCountry(country);
-                if (!activeLayers.liveQuakes) {
-                    setActiveLayers(p => ({...p, liveQuakes: true}));
-                    fetchLiveEarthquakes();
+            const toggleQueryMode = () => {
+                if (!isTR) { showToast('Konum sorgusu yalnızca Türkiye kapsamında çalışır.'); return; }
+                if (mode === 'query') {
+                    setMode('browse');
+                    closeCard();
+                } else {
+                    setMode('query');
+                    showToast('Haritada bir noktaya tıklayın');
                 }
             };
 
-            // Safe Country Name Display Logic
-            const getCountryName = () => {
-                const found = countryList.find(c => c.code === selectedCountry);
-                return found ? found.name : '';
+            const toggleSectionMode = () => {
+                if (!isTR) { showToast('Derinlik kesiti yalnızca Türkiye kapsamında çalışır.'); return; }
+                if (mode === 'section') {
+                    setMode('browse');
+                    closeCard();
+                } else {
+                    closeCard();
+                    setMode('section');
+                    showToast('Kesitin ilk noktasını tıklayın');
+                }
             };
 
-            return (
-                <div className="flex flex-col h-screen w-full bg-gray-900 text-white font-sans overflow-hidden relative">
-                    <header className="bg-gray-800 p-3 shadow-lg z-20 flex flex-wrap gap-2 justify-between items-center border-b border-gray-700 safe-area-top">
-                        <div className="flex items-center gap-2">
-                            <GlobeIcon className="text-blue-500" size={20} />
-                            <div className="hidden sm:block"><h1 className="text-base sm:text-lg font-bold leading-tight">Dünya Deprem Atlası</h1></div>
-                        </div>
-                        <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-hide items-center">
-                            <div className="relative flex items-center">
-                                <select value={selectedCountry} onChange={handleCountryChange} className="bg-gray-700 text-white text-xs rounded border border-gray-600 px-2 py-1 mr-2 outline-none focus:border-blue-500">
-                                    {countryList.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
-                                </select>
-                            </div>
-                            <button onClick={() => toggleLayer('faults')} className={`px-2 py-1 rounded text-xs flex items-center gap-1 border ${activeLayers.faults ? 'bg-blue-900/60 border-blue-500 text-blue-100' : 'bg-gray-700 border-gray-600 text-gray-400'}`}><Activity size={14} /> Faylar</button>
-                            <button onClick={() => toggleLayer('quakes')} className={`px-2 py-1 rounded text-xs flex items-center gap-1 border ${activeLayers.quakes ? 'bg-red-900/60 border-red-500 text-red-100' : 'bg-gray-700 border-gray-600 text-gray-400'}`}><AlertTriangle size={14} /> Büyük D.</button>
-                            <button onClick={() => toggleLayer('liveQuakes')} className={`px-2 py-1 rounded text-xs flex items-center gap-1 border whitespace-nowrap ${activeLayers.liveQuakes ? 'bg-teal-900/60 border-teal-500 text-teal-100 animate-pulse' : 'bg-gray-700 border-gray-600 text-gray-400'}`}><Wifi size={14} /> {loadingLive ? '...' : 'Canlı'}</button>
-                        </div>
-                    </header>
+            const shareLink = () => {
+                const url = location.href;
+                if (navigator.clipboard?.writeText) {
+                    navigator.clipboard.writeText(url)
+                        .then(() => showToast('Bağlantı kopyalandı'))
+                        .catch(() => showToast('Kopyalanamadı. Adres çubuğundaki bağlantıyı kullanın.'));
+                } else {
+                    showToast('Adres çubuğundaki bağlantıyı paylaşabilirsiniz.');
+                }
+            };
 
-                    <div className="flex-1 relative flex">
-                        <div className="flex-1 bg-gray-900 z-0">
-                            <div ref={mapContainerRef} className="h-full w-full" style={{zIndex: 0}}></div>
-                            <div className="absolute bottom-6 left-4 bg-gray-800/80 backdrop-blur p-2 rounded border border-gray-600 text-[10px] sm:text-xs z-[400] shadow-xl pointer-events-none">
-                                <div className="flex items-center gap-2 mb-1"><span className="w-3 h-1 bg-red-500"></span> Yitim Zonu / Aktif</div>
-                                <div className="flex items-center gap-2 mb-1"><span className="w-3 h-3 rounded-full bg-red-600"></span> 7.0+ Büyük Deprem</div>
-                                <div className="flex items-center gap-2"><span className="w-3 h-3 rounded-full bg-teal-400 animate-pulse"></span> Canlı (4.0+)</div>
-                                {selectedCountry !== "All" && (
-                                    <div className="mt-1 pt-1 border-t border-gray-600 text-teal-300 font-bold">
-                                        Filtre: {getCountryName()}
-                                        {activeLayers.liveQuakes && liveEarthquakeData.length > 0 && liveEarthquakeData.filter(f => (f.properties.place || "").includes(selectedCountry)).length === 0 && (
-                                            <span className="block text-gray-400 font-normal text-[9px]"> (Son 24 saatte kayıt yok)</span>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+            const enableNotif = async () => {
+                if (!('Notification' in window)) { showToast('Bu tarayıcı bildirimleri desteklemiyor.'); return; }
+                if (Notification.permission === 'granted') { showToast('Bildirimler zaten açık.'); return; }
+                try {
+                    const p = await Notification.requestPermission();
+                    setNotif(p);
+                    showToast(p === 'granted' ? 'Bildirimler açıldı.' : 'Bildirim izni verilmedi.');
+                } catch (e) {
+                    setNotif('denied');
+                    showToast('Bildirim izni alınamadı.');
+                }
+            };
 
-                        <div className={`absolute top-0 right-0 h-full w-full sm:w-80 bg-gray-900/95 backdrop-blur border-l border-gray-700 shadow-2xl transform transition-transform duration-300 z-[500] overflow-y-auto ${sidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-                            {selectedFeature && (
-                                <div className="p-5 pb-20">
-                                    <button onClick={() => setSidebarOpen(false)} className="absolute top-3 right-3 text-gray-400 hover:text-white"><XIcon size={20}/></button>
-                                    <div className="mb-4">
-                                        <span className={`text-xs font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${selectedFeature.dataType === 'live' ? 'text-teal-300 border-teal-500 bg-teal-900/30' : selectedFeature.dataType === 'gap' ? 'text-purple-300 border-purple-500 bg-purple-900/30' : selectedFeature.dataType === 'quake' ? 'text-red-300 border-red-500 bg-red-900/30' : 'text-blue-300 border-blue-500 bg-blue-900/30'}`}>
-                                            {selectedFeature.dataType === 'live' ? 'CANLI SİSMİK VERİ' : selectedFeature.dataType === 'gap' ? 'Sismik Boşluk' : selectedFeature.dataType === 'quake' ? 'Tarihsel Deprem' : 'Fay Hattı'}
-                                        </span>
-                                    </div>
-                                    <h2 className="text-xl font-bold mb-2">{selectedFeature.name}</h2>
-                                    {(selectedFeature.dataType === 'quake' || selectedFeature.dataType === 'live') ? (
-                                        <div className="space-y-4">
-                                            <div className="bg-gray-800 p-3 rounded border border-gray-700">
-                                                <div className="flex justify-between mb-2 border-b border-gray-700 pb-2"><span className="text-gray-400 text-sm">Büyüklük</span><span className={`${selectedFeature.dataType === 'live' ? 'text-teal-400' : 'text-red-400'} font-bold text-lg`}>M{selectedFeature.magnitude}</span></div>
-                                                <div className="flex justify-between"><span className="text-gray-400 text-sm">Tarih</span><span>{selectedFeature.date}</span></div>
-                                                <div className="mt-2 text-sm text-gray-300 flex items-start gap-2"><MapIcon size={14} className="mt-1 flex-shrink-0" />{selectedFeature.location}</div>
-                                            </div>
-                                            {selectedFeature.fault && (<div className="bg-blue-900/20 border border-blue-800 p-3 rounded"><div className="text-xs text-blue-300 uppercase font-bold mb-1 flex items-center gap-1"><Activity size={12} /> İlgili Fay</div><div className="text-sm font-semibold text-white">{selectedFeature.fault}</div></div>)}
-                                            {selectedFeature.details && (<div><div className="text-xs text-gray-400 uppercase font-bold mb-2 flex items-center gap-1"><FileText size={12} /> Detaylar</div><p className="text-sm text-gray-300 leading-relaxed border-l-2 border-gray-600 pl-3 bg-gray-800/40 p-2 rounded-r">{selectedFeature.details}</p></div>)}
-                                        </div>
-                                    ) : (
-                                        <div className="space-y-4">
-                                            <div className="flex gap-2 flex-wrap"><span className="px-2 py-1 bg-gray-800 rounded text-xs text-gray-300 border border-gray-700">{selectedFeature.region}</span>{selectedFeature.type && <span className="px-2 py-1 bg-gray-800 rounded text-xs text-gray-300 border border-gray-700">{selectedFeature.type}</span>}</div>
-                                            {selectedFeature.riskLevel && (<div className="bg-purple-900/20 border border-purple-500/50 p-3 rounded"><div className="text-xs text-purple-300 uppercase font-bold mb-1">Risk Seviyesi</div><div className="text-lg font-bold">{selectedFeature.riskLevel}</div><div className="text-sm text-gray-300 mt-1">Olasılık: {selectedFeature.probability}</div></div>)}
-                                            <div><h3 className="text-sm font-bold text-gray-400 uppercase mb-1">Açıklama</h3><p className="text-sm text-gray-200 leading-relaxed">{selectedFeature.description}</p></div>
-                                            {(selectedFeature.history || selectedFeature.status) && (<div><h3 className="text-sm font-bold text-gray-400 uppercase mb-1">{selectedFeature.dataType === 'gap' ? 'Durum' : 'Tarihçe'}</h3><p className="text-sm text-gray-300 leading-relaxed border-l-2 border-gray-600 pl-3">{selectedFeature.history || selectedFeature.status}</p></div>)}
-                                        </div>
-                                    )}
+            const toggleCheck = (id) => {
+                setChecks(prev => {
+                    const next = { ...prev, [id]: !prev[id] };
+                    try { localStorage.setItem(CHECK_KEY, JSON.stringify(next)); } catch (e) {}
+                    return next;
+                });
+            };
+
+            const startScenarioAt = (lat, lng) => {
+                setMode('query');
+                setQuery({ lat, lng });
+                setScenario(s => ({ ...s, on: true }));
+                setSelected({ type: 'query', lat, lng });
+            };
+
+            const doneCount = PREP_ITEMS.filter(i => checks[i.id]).length;
+            const totalFaults = custom?.lines.length ? custom.lines.length : 700;
+            const faultCount = FAULTS.filter(f => faultRisk === 'all' || f.risk === faultRisk).length;
+
+            const renderKatman = () => (
+                <div className="space-y-4">
+                    <div>
+                        <SectionTitle>Kapsam</SectionTitle>
+                        <Seg value={isTR ? 'turkey' : 'world'} onChange={setScope} options={[{ value: 'turkey', label: 'Türkiye' }, { value: 'world', label: 'Dünya' }]} />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                        <Stat label="Aktif fay" value={isTR ? totalFaults : '—'} color={isTR ? '#f87171' : undefined} />
+                        <Stat label="Tarihsel" value={visibleHist.length} />
+                        <Stat label="Canlı 24s" value={layers.live ? live.features.length : '—'} color="#2dd4bf" />
+                    </div>
+
+                    <div className="space-y-1">
+                        <SectionTitle>Katmanlar</SectionTitle>
+                        <LayerRow
+                            on={layers.faults}
+                            onClick={() => toggle('faults')}
+                            disabled={!isTR}
+                            color="#ef4444"
+                            title="Fay hatları"
+                            sub={isTR ? `${faultCount} / ${FAULTS.length} fay gösteriliyor` : 'Yalnızca Türkiye kapsamında'}
+                            icon={<Ico size={16}><path d="M3 17l6-6 4 4 8-8" /></Ico>}
+                        />
+                        {layers.faults && isTR && (
+                            <div className="pt-1 pb-1">
+                                <Seg
+                                    value={faultRisk}
+                                    onChange={setFaultRisk}
+                                    options={[
+                                        { value: 'all', label: 'Tümü' },
+                                        { value: 'Çok yüksek', label: 'Çok yük.' },
+                                        { value: 'Yüksek', label: 'Yüksek' },
+                                        { value: 'Orta', label: 'Orta' }
+                                    ]}
+                                />
+                            </div>
+                        )}
+                        <LayerRow
+                            on={layers.history}
+                            onClick={() => toggle('history')}
+                            color="#f97316"
+                            title="Tarihsel depremler"
+                            sub={`${visibleHist.length} / ${scopeHistory.length} kayıt · ${isTR ? 'Türkiye' : 'Dünya'}`}
+                            icon={<Ico size={16}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></Ico>}
+                        />
+                        <LayerRow
+                            on={layers.live}
+                            onClick={() => toggle('live')}
+                            color="#14b8a6"
+                            title="Canlı depremler"
+                            sub={isTR ? `Son 24 saat · M3.0+ · ${effSource === 'afad' ? 'AFAD' : 'USGS'}` : 'Son 24 saat · M4.5+ · USGS'}
+                            icon={
+                                <Ico size={16}>
+                                    <circle cx="12" cy="12" r="2" />
+                                    <path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14" />
+                                </Ico>
+                            }
+                        />
+                        {layers.live && isTR && (
+                            <div className="pt-1 pb-1">
+                                <Seg value={source} onChange={setSource} options={[{ value: 'usgs', label: 'USGS' }, { value: 'afad', label: 'AFAD' }]} />
+                            </div>
+                        )}
+                    </div>
+
+                    {layers.live && (
+                        <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3 text-xs">
+                            {live.status === 'loading' && (
+                                <div className="flex items-center gap-2 text-slate-300">
+                                    <span className="spin inline-block w-3.5 h-3.5 rounded-full border-2 border-teal-400 border-t-transparent" />
+                                    Veriler yükleniyor…
+                                </div>
+                            )}
+                            {live.status === 'error' && (
+                                <div>
+                                    <div className="text-red-300 leading-relaxed">{live.error}</div>
+                                    <button onClick={fetchLive} className="mt-2 text-teal-300 underline underline-offset-2 hover:text-teal-200">Tekrar dene</button>
+                                </div>
+                            )}
+                            {live.status === 'ok' && (
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-slate-300">
+                                        <span className="font-semibold text-white">{live.features.length}</span> deprem
+                                        {live.updated && <span className="text-slate-500"> · {live.updated.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>}
+                                    </span>
+                                    <button onClick={fetchLive} aria-label="Yenile" className="grid place-items-center w-7 h-7 rounded-lg hover:bg-white/10 text-slate-300">
+                                        <Ico size={14}><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" /><path d="M21 3v5h-5" /></Ico>
+                                    </button>
                                 </div>
                             )}
                         </div>
+                    )}
+                </div>
+            );
+
+            const renderAnaliz = () => (
+                <div className="space-y-4">
+                    <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3 text-[11px] text-slate-400 leading-relaxed">
+                        Analiz verisi: Türkiye, son 30 gün, M2.5 ve üzeri (USGS).
+                        {analysis.status === 'ok' && <span className="text-slate-500"> {analysis.features.length} deprem.</span>}
                     </div>
+
+                    {analysis.status === 'loading' && (
+                        <div className="flex items-center gap-2 text-[12px] text-slate-300">
+                            <span className="spin inline-block w-3.5 h-3.5 rounded-full border-2 border-blue-400 border-t-transparent" />
+                            Analiz verisi yükleniyor…
+                        </div>
+                    )}
+                    {analysis.status === 'error' && (
+                        <div>
+                            <div className="text-[12px] text-red-300">{analysis.error}</div>
+                            <button onClick={loadAnalysis} className="mt-2 text-[12px] text-blue-300 underline underline-offset-2">Tekrar dene</button>
+                        </div>
+                    )}
+
+                    <div>
+                        <SectionTitle>Gutenberg-Richter</SectionTitle>
+                        {grData ? (
+                            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3 space-y-2">
+                                <div className="grid grid-cols-3 gap-2">
+                                    <Stat label="b-değeri" value={grData.b.toFixed(2)} color="#38bdf8" />
+                                    <Stat label="Kayıt (M≥3)" value={grData.n} />
+                                    <Stat label="Mc" value={`M${grData.mc.toFixed(1)}`} />
+                                </div>
+                                <GRChart pts={grData.pts} />
+                                <p className="text-[10px] text-slate-500 leading-relaxed">
+                                    Büyüklük arttıkça deprem sayısının nasıl azaldığını gösterir. b değeri genelde 1 civarındadır. Veri sınırlı olduğu için yalnızca bilgilendirme amaçlıdır.
+                                </p>
+                            </div>
+                        ) : (
+                            <p className="text-[11px] text-slate-500">Grafik için son 30 günde M3.0+ en az 5 deprem gerekir.</p>
+                        )}
+                    </div>
+
+                    <div>
+                        <SectionTitle>Seri hareketlilik · son 7 gün, 30 km</SectionTitle>
+                        {clusters.length ? (
+                            <div className="space-y-2">
+                                {clusters.map((c, i) => (
+                                    <div key={i} className="rounded-xl bg-white/[0.03] border border-amber-500/20 px-3 py-2">
+                                        <div className="text-[12px] font-semibold text-amber-200">{c.n} deprem · en büyük M{c.maxMag.toFixed(1)}</div>
+                                        <div className="text-[11px] text-slate-400 mt-0.5">{c.city.name} yakını ({c.city.km.toFixed(0)} km)</div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            analysis.status === 'ok' ? <p className="text-[11px] text-slate-500">Son 7 günde belirgin bir kümelenme yok.</p> : null
+                        )}
+                        <p className="text-[10px] text-slate-500 mt-2 leading-relaxed">Kümelenme, istatistiksel bir gözlemdir. Deprem tahmini değildir.</p>
+                    </div>
+
+                    <button onClick={() => { setTab('arac'); toggleSectionMode(); }} className="w-full rounded-xl bg-violet-600/80 hover:bg-violet-500 text-white text-[12px] font-semibold py-2.5 transition">
+                        Derinlik kesiti çiz
+                    </button>
+                </div>
+            );
+
+            const renderBilgi = () => (
+                <div className="space-y-4">
+                    <div>
+                        <SectionTitle>Risk sınıfları</SectionTitle>
+                        <div className="space-y-1.5 text-[12px] text-slate-300 px-1">
+                            {Object.entries(RISK).sort((a, b) => b[1].rank - a[1].rank).map(([name, r]) => (
+                                <div key={name} className="flex items-center gap-3">
+                                    <span className="w-7 h-[3px] rounded-full" style={{ background: r.color }} />
+                                    <span>{name}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div>
+                        <SectionTitle>Öncelikli bölgeler</SectionTitle>
+                        <div className="space-y-2">
+                            {PRIORITY_REGIONS.map(r => (
+                                <div key={r.name} className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2">
+                                    <div className="text-[12px] font-semibold text-slate-100">{r.name}</div>
+                                    <div className="text-[11px] text-slate-400 leading-relaxed mt-0.5">{r.provinces}</div>
+                                </div>
+                            ))}
+                        </div>
+                        <p className="text-[10px] text-slate-500 px-1 mt-2 leading-relaxed">
+                            İl bazında resmi risk için AFAD Türkiye Deprem Tehlike Haritası (tdth.afad.gov.tr) kullanılmalıdır.
+                        </p>
+                    </div>
+
+                    <div>
+                        <SectionTitle>Yıllara göre kayıtlar · {isTR ? 'Türkiye' : 'Dünya'}</SectionTitle>
+                        <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
+                            <DecadeChart data={decadeData} />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 mt-2">
+                            {magClasses.map(c => <Stat key={c.label} label="Büyüklük" value={`${c.label}: ${c.n}`} />)}
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderArac = () => (
+                <div className="space-y-4">
+                    <div>
+                        <SectionTitle>Araçlar</SectionTitle>
+                        <div className="grid grid-cols-2 gap-2">
+                            <button onClick={toggleQueryMode} className={`rounded-xl border px-3 py-2.5 text-[12px] font-semibold transition ${mode === 'query' ? 'bg-sky-600/30 border-sky-500/50 text-sky-100' : isTR ? 'bg-white/[0.03] border-white/10 text-slate-200 hover:bg-white/[0.06]' : 'bg-white/[0.02] border-white/5 text-slate-500'}`}>
+                                {mode === 'query' ? 'Sorgu modu açık' : 'Konum sorgula'}
+                            </button>
+                            <button onClick={toggleSectionMode} className={`rounded-xl border px-3 py-2.5 text-[12px] font-semibold transition ${mode === 'section' ? 'bg-violet-600/30 border-violet-500/50 text-violet-100' : isTR ? 'bg-white/[0.03] border-white/10 text-slate-200 hover:bg-white/[0.06]' : 'bg-white/[0.02] border-white/5 text-slate-500'}`}>
+                                {mode === 'section' ? 'Kesit modu açık' : 'Derinlik kesiti'}
+                            </button>
+                            <button onClick={() => setPrepOpen(true)} className="rounded-xl border bg-white/[0.03] border-white/10 px-3 py-2.5 text-[12px] font-semibold text-slate-200 hover:bg-white/[0.06] transition">
+                                Hazırlık ({doneCount}/{PREP_ITEMS.length})
+                            </button>
+                            <button onClick={shareLink} className="rounded-xl border bg-white/[0.03] border-white/10 px-3 py-2.5 text-[12px] font-semibold text-slate-200 hover:bg-white/[0.06] transition">
+                                Bağlantıyı paylaş
+                            </button>
+                            <button onClick={enableNotif} className="col-span-2 rounded-xl border bg-white/[0.03] border-white/10 px-3 py-2.5 text-[12px] font-semibold text-slate-200 hover:bg-white/[0.06] transition">
+                                {notif === 'granted' ? 'Bildirimler açık (Türkiye, M5+)' : notif === 'denied' ? 'Bildirim izni yok' : 'Bildirimleri aç (Türkiye, M5+)'}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <SectionTitle>Kendi verinizi yükleyin</SectionTitle>
+                        <p className="text-[11px] text-slate-400 leading-relaxed px-1 mb-2">
+                            MTA fay verisi veya il sınırları GeoJSON olarak yüklenebilir. Shapefile dosyalarını QGIS veya mapshaper ile GeoJSON'a çevirin.
+                        </p>
+                        {custom ? (
+                            <div className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-[11px]">
+                                <span className="truncate text-slate-300">{custom.name} · {custom.lines.length} çizgi, {custom.areas.length} alan</span>
+                                <button onClick={() => setCustom(null)} className="shrink-0 text-red-300 hover:text-red-200 underline underline-offset-2">Kaldır</button>
+                            </div>
+                        ) : (
+                            <label className="block cursor-pointer rounded-xl border border-dashed border-white/20 hover:border-blue-500/60 hover:bg-white/[0.03] p-3 text-center text-[12px] text-slate-300 transition">
+                                GeoJSON dosyası seç
+                                <input type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={onFile} className="hidden" />
+                            </label>
+                        )}
+                    </div>
+                </div>
+            );
+
+            const renderTab = () => {
+                if (tab === 'katman') return renderKatman();
+                if (tab === 'analiz') return renderAnaliz();
+                if (tab === 'bilgi') return renderBilgi();
+                return renderArac();
+            };
+
+            return (
+                <div className="relative h-full w-full">
+                    <div ref={mapElRef} className="absolute inset-0 z-0" />
+
+                    {/* Sol üst: başlık ve panel */}
+                    <div className="absolute z-[1000] top-3 left-3 right-[4.5rem] sm:right-auto sm:w-[340px] flex flex-col gap-2 pointer-events-none">
+                        <div className="pointer-events-auto panel rounded-2xl px-3.5 py-3 flex items-center gap-3">
+                            <div className="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-rose-700 shadow-lg shadow-red-900/40 shrink-0">
+                                <Ico size={18} className="text-white"><path d="M2 17l5-6 4 4 4-7 7 9" /></Ico>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <h1 className="text-sm font-bold leading-tight">Deprem Atlası</h1>
+                                <p className="text-[11px] text-slate-400 truncate">{isTR ? 'Türkiye · fay, risk ve analiz' : 'Dünya · canlı ve tarihsel veri'}</p>
+                            </div>
+                            <button
+                                onClick={() => setPanelOpen(o => !o)}
+                                aria-label="Paneli aç/kapat"
+                                className={`grid place-items-center w-9 h-9 rounded-xl border transition active:scale-95 ${panelOpen ? 'bg-blue-600 border-blue-500 text-white' : 'border-white/10 text-slate-300 hover:bg-white/10'}`}
+                            >
+                                <Ico size={17}>
+                                    <path d="M12 2 2 7l10 5 10-5-10-5z" />
+                                    <path d="m2 17 10 5 10-5" />
+                                    <path d="m2 12 10 5 10-5" />
+                                </Ico>
+                            </button>
+                        </div>
+
+                        {panelOpen && (
+                            <aside className="fade-down pointer-events-auto panel rounded-2xl p-3 max-h-[calc(100dvh-15rem)] overflow-y-auto sidebar-scroll">
+                                <Tabs
+                                    value={tab}
+                                    onChange={setTab}
+                                    options={[{ value: 'katman', label: 'Katman' }, { value: 'analiz', label: 'Analiz' }, { value: 'bilgi', label: 'Bilgi' }, { value: 'arac', label: 'Araç' }]}
+                                />
+                                <div className="px-1 pb-1">{renderTab()}</div>
+                            </aside>
+                        )}
+                    </div>
+
+                    {/* Sağ üst: hızlı erişim */}
+                    <div className="absolute z-[1000] top-3 right-3 flex flex-col gap-2 pointer-events-auto">
+                        <button
+                            onClick={() => setScope(isTR ? 'world' : 'turkey')}
+                            title={isTR ? 'Dünya depremlerini göster' : 'Türkiye\'ye dön'}
+                            aria-label={isTR ? 'Dünya depremlerini göster' : 'Türkiye\'ye dön'}
+                            className={`flex items-center gap-2 h-10 px-3 rounded-xl border text-[12px] font-semibold transition active:scale-95 ${!isTR ? 'bg-blue-600 border-blue-400 text-white' : 'panel text-slate-200 hover:bg-white/10'}`}
+                        >
+                            <Ico size={16}><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2c3 3.5 3 16.5 0 20c-3-3.5-3-16.5 0-20z" /></Ico>
+                            <span className="hidden sm:inline">{isTR ? 'Dünya' : 'Türkiye'}</span>
+                        </button>
+                        <button onClick={toggleQueryMode} title="Konum sorgula" aria-label="Konum sorgula" className={`grid place-items-center w-10 h-10 rounded-xl border transition active:scale-95 ${mode === 'query' ? 'bg-sky-600 border-sky-400 text-white' : 'panel text-slate-200 hover:bg-white/10'} ${!isTR ? 'opacity-40' : ''}`}>
+                            <Ico size={18}><circle cx="12" cy="12" r="8" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></Ico>
+                        </button>
+                        <button onClick={() => setPrepOpen(true)} title="Hazırlık" aria-label="Hazırlık" className="grid place-items-center w-10 h-10 rounded-xl panel text-slate-200 hover:bg-white/10 transition active:scale-95">
+                            <Ico size={18}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></Ico>
+                        </button>
+                        <button onClick={shareLink} title="Bağlantıyı paylaş" aria-label="Bağlantıyı paylaş" className="grid place-items-center w-10 h-10 rounded-xl panel text-slate-200 hover:bg-white/10 transition active:scale-95">
+                            <Ico size={18}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></Ico>
+                        </button>
+                        <button onClick={enableNotif} title="Bildirimler" aria-label="Bildirimler" className={`grid place-items-center w-10 h-10 rounded-xl border transition active:scale-95 ${notif === 'granted' ? 'bg-teal-600 border-teal-400 text-white' : 'panel text-slate-200 hover:bg-white/10'}`}>
+                            <Ico size={18}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></Ico>
+                        </button>
+                    </div>
+
+                    {/* Alt orta: zaman çizelgesi */}
+                    {layers.history && (
+                        <div className={`absolute z-[1000] bottom-3 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[36rem] panel rounded-2xl px-4 py-3 ${selected ? 'hidden sm:block' : 'block'}`}>
+                            <div className="flex items-center gap-3">
+                                <button
+                                    onClick={() => { if (year >= YEAR_MAX) setYear(YEAR_MIN); setPlaying(p => !p); }}
+                                    aria-label={playing ? 'Duraklat' : 'Oynat'}
+                                    className="grid place-items-center w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white shrink-0 transition active:scale-95"
+                                >
+                                    <Ico size={15}>{playing ? <><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></> : <polygon points="6 4 20 12 6 20 6 4" />}</Ico>
+                                </button>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex justify-between items-baseline text-[11px] text-slate-400">
+                                        <span>Yıl</span>
+                                        <span className="text-base font-bold text-white tabular-nums">{year}</span>
+                                    </div>
+                                    <input type="range" min={YEAR_MIN} max={YEAR_MAX} value={year} onChange={(e) => { setPlaying(false); setYear(Number(e.target.value)); }} className="w-full" aria-label="Yıl seç" />
+                                </div>
+                            </div>
+                            <div className="mt-2 flex items-center justify-between gap-3">
+                                <div className="w-44">
+                                    <Seg value={timeMode} onChange={setTimeMode} options={[{ value: 'birikimli', label: 'Birikimli' }, { value: 'tek', label: 'Tek yıl' }]} />
+                                </div>
+                                <span className="text-[11px] text-slate-400 text-right">
+                                    {visibleHist.length > 0 ? `${visibleHist.length} kayıt gösteriliyor` : 'Bu dönemde kayıt yok'}
+                                </span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Detay kartı */}
+                    {selected && (() => {
+                        const t = selected.type;
+                        const badge = t === 'fault' ? RISK[selected.risk].color
+                            : t === 'custom' ? (RISK[selected.risk]?.color || '#94a3b8')
+                            : t === 'live' ? liveColor(Number(selected.mag))
+                            : t === 'history' ? histColor(Number(selected.mag))
+                            : t === 'section' ? '#a78bfa'
+                            : '#38bdf8';
+                        return (
+                            <div className="sheet absolute z-[1001] bottom-0 inset-x-0 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 panel rounded-t-3xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[70dvh] overflow-y-auto sidebar-scroll">
+                                <button
+                                    onClick={() => { if (t === 'section') setMode('browse'); closeCard(); }}
+                                    aria-label="Kapat"
+                                    className="absolute top-3 right-3 grid place-items-center w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300"
+                                >
+                                    <Ico size={15}><path d="M18 6 6 18M6 6l12 12" /></Ico>
+                                </button>
+
+                                {t === 'query' && (
+                                    <div>
+                                        <div className="flex items-start gap-4">
+                                            <div className="grid place-items-center w-14 h-14 rounded-2xl bg-sky-600 text-white shrink-0 shadow-lg">
+                                                <Ico size={22}><circle cx="12" cy="12" r="8" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></Ico>
+                                            </div>
+                                            <div className="min-w-0 flex-1 pr-8">
+                                                <div className="text-[10px] font-bold tracking-[.18em] uppercase text-sky-400">Konum sorgusu</div>
+                                                <h2 className="text-base font-bold leading-snug mt-0.5">Seçilen nokta</h2>
+                                                <div className="text-xs text-slate-400 mt-1 tabular-nums">{selected.lat.toFixed(3)}°K, {selected.lng.toFixed(3)}°D</div>
+                                            </div>
+                                        </div>
+
+                                        {queryInfo && (
+                                            <div className="mt-4 space-y-2">
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <Stat label="En yakın il" value={queryInfo.city.name} />
+                                                    <Stat label="İl merkezine" value={`${queryInfo.city.km.toFixed(0)} km`} />
+                                                    <Stat label="En yakın fay" value={queryInfo.nearest ? `${queryInfo.nearest.km.toFixed(1)} km` : '—'} />
+                                                    <Stat label="Fay sınıfı" value={queryInfo.nearest?.risk || '—'} color={RISK[queryInfo.nearest?.risk]?.color} />
+                                                </div>
+                                                {queryInfo.nearest && (
+                                                    <p className="text-[12px] text-slate-300 leading-relaxed">
+                                                        En yakın fay: <span className="font-semibold text-white">{queryInfo.nearest.name}</span>.
+                                                    </p>
+                                                )}
+                                                <div className="text-[12px] text-slate-300">
+                                                    <span className="font-semibold text-white">50 km içinde {queryInfo.hist.length} tarihsel kayıt</span>
+                                                    {queryInfo.hist.length > 0 && (
+                                                        <ul className="mt-1 space-y-0.5 text-slate-400">
+                                                            {queryInfo.hist.slice(0, 5).map(({ q, km }) => (
+                                                                <li key={q.id}>{q.name} · M{q.mag} · {km.toFixed(0)} km</li>
+                                                            ))}
+                                                        </ul>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                                            <label className="flex items-center justify-between text-[12px] font-semibold">
+                                                <span>Senaryo halkaları</span>
+                                                <button onClick={() => setScenario(s => ({ ...s, on: !s.on }))} className={`relative w-9 h-5 rounded-full transition ${scenario.on ? 'bg-sky-500' : 'bg-slate-700'}`} aria-pressed={scenario.on}>
+                                                    <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${scenario.on ? 'left-[18px]' : 'left-0.5'}`} />
+                                                </button>
+                                            </label>
+                                            <div className="mt-3">
+                                                <div className="flex justify-between text-[11px] text-slate-400">
+                                                    <span>Varsayımsal büyüklük</span>
+                                                    <span className="font-bold text-white tabular-nums">M{scenario.mag.toFixed(1)}</span>
+                                                </div>
+                                                <input type="range" min="5" max="8" step="0.1" value={scenario.mag} onChange={(e) => setScenario(s => ({ ...s, mag: Number(e.target.value) }))} className="w-full" />
+                                            </div>
+                                            <p className="mt-2 text-[10px] text-slate-500 leading-relaxed">Halkalar yalnızca eğitim amaçlı bir ölçektir. Gerçek hasar veya sarsıntı tahmini değildir.</p>
+                                        </div>
+
+                                        <p className="mt-3 text-[10px] text-slate-500 leading-relaxed">Bu sonuçlar bilgilendirme amaçlıdır ve resmi risk değeri değildir.</p>
+                                        <a href={AFAD_LINK} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[12px] text-sky-300 underline underline-offset-2 hover:text-sky-200">
+                                            AFAD Türkiye Deprem Tehlike Haritası'nda sorgula ↗
+                                        </a>
+                                    </div>
+                                )}
+
+                                {t === 'section' && sectionResult && (
+                                    <div>
+                                        <div className="flex items-start gap-4">
+                                            <div className="grid place-items-center w-14 h-14 rounded-2xl bg-violet-600 text-white shrink-0 shadow-lg text-[11px] font-bold">KESİT</div>
+                                            <div className="min-w-0 flex-1 pr-8">
+                                                <div className="text-[10px] font-bold tracking-[.18em] uppercase text-violet-300">Derinlik kesiti</div>
+                                                <h2 className="text-base font-bold leading-snug mt-0.5">A → B</h2>
+                                                <div className="text-xs text-slate-400 mt-1">Uzunluk {sectionResult.len.toFixed(0)} km · ±40 km bant</div>
+                                            </div>
+                                        </div>
+                                        <div className="mt-4 rounded-xl bg-white/[0.03] border border-white/10 p-3">
+                                            {sectionResult.pts.length ? <SectionChart data={sectionResult} /> : <p className="text-[12px] text-slate-400">Bu kesit bandında son 30 günde kayıtlı deprem yok.</p>}
+                                        </div>
+                                        <p className="mt-2 text-[11px] text-slate-400">{sectionResult.pts.length} deprem · son 30 gün, M2.5+ (USGS). Derinlikler kaynağın ölçümüdür.</p>
+                                        <button
+                                            onClick={() => { setSec({ a: null, b: null }); setSelected(null); showToast('Yeni kesit için ilk noktayı tıklayın'); }}
+                                            className="mt-3 w-full rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-[13px] font-semibold py-2.5 transition"
+                                        >
+                                            Yeni kesit çiz
+                                        </button>
+                                    </div>
+                                )}
+
+                                {(t === 'fault' || t === 'custom' || t === 'live' || t === 'history') && (
+                                    <>
+                                        <div className="flex items-start gap-4">
+                                            <div className="grid place-items-center w-14 h-14 rounded-2xl font-black text-white shrink-0 shadow-lg text-[11px] text-center leading-tight px-1" style={{ background: badge }}>
+                                                {t === 'fault' || t === 'custom' ? 'FAY' : fmtNum(Number(selected.mag))}
+                                            </div>
+                                            <div className="min-w-0 flex-1 pr-8">
+                                                <div className="text-[10px] font-bold tracking-[.18em] uppercase" style={{ color: badge }}>
+                                                    {t === 'fault' ? `● ${selected.risk} risk` : t === 'custom' ? `● ${selected.risk} · Kullanıcı verisi` : t === 'live' ? '● Canlı kayıt' : 'Tarihsel kayıt'}
+                                                </div>
+                                                <h2 className="text-base font-bold leading-snug mt-0.5">{selected.name || selected.place}</h2>
+                                                {(t === 'history' || t === 'live') && <div className="text-xs text-slate-400 mt-1">{selected.loc}</div>}
+                                            </div>
+                                        </div>
+
+                                        {t !== 'custom' && (
+                                            <div className="mt-4 grid grid-cols-2 gap-2">
+                                                {t === 'fault' && <Stat label="Tür" value={selected.kind} />}
+                                                {t === 'fault' && <Stat label="Risk" value={selected.risk} color={badge} />}
+                                                {(t === 'history' || t === 'live') && <Stat label="Tarih" value={selected.date} />}
+                                                {t === 'history' && <Stat label="Büyüklük" value={`M${selected.mag}`} />}
+                                                {t === 'live' && <Stat label="Derinlik" value={`${fmtNum(selected.depth)} km`} />}
+                                                {t === 'live' && <Stat label="Büyüklük" value={`M${fmtNum(selected.mag)}`} />}
+                                                {t === 'live' && <Stat label="En yakın il" value={`${nearestCity(selected.lat, selected.lng).name}`} />}
+                                                {t === 'live' && <Stat label="Kaynak" value={selected.src} />}
+                                            </div>
+                                        )}
+
+                                        {t === 'fault' && (
+                                            <>
+                                                <p className="mt-3 text-sm text-slate-300 leading-relaxed border-t border-white/10 pt-3">{selected.note}</p>
+                                                <button
+                                                    onClick={() => {
+                                                        const mid = selected.coordinates[Math.floor(selected.coordinates.length / 2)];
+                                                        startScenarioAt(mid[0], mid[1]);
+                                                    }}
+                                                    className="mt-4 w-full rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[13px] font-semibold py-2.5 transition active:scale-[0.99]"
+                                                >
+                                                    Bu fay için senaryo göster
+                                                </button>
+                                            </>
+                                        )}
+                                        {t === 'custom' && (
+                                            <p className="mt-3 text-sm text-slate-300 leading-relaxed border-t border-white/10 pt-3">Bu öğe yüklediğiniz GeoJSON dosyasından geliyor.</p>
+                                        )}
+                                        {t === 'history' && selected.desc && (
+                                            <p className="mt-3 text-sm text-slate-300 leading-relaxed border-t border-white/10 pt-3">{selected.desc}</p>
+                                        )}
+                                        {t === 'live' && (
+                                            <div className="mt-3 border-t border-white/10 pt-3 space-y-2">
+                                                <p className="text-[12px] text-slate-400 leading-relaxed">
+                                                    {selected.src === 'USGS' ? 'Sarsıntı haritası (ShakeMap) ve ayrıntılar USGS olay sayfasında.' : 'Resmi bilgi AFAD\'da.'}
+                                                </p>
+                                                {selected.src === 'USGS' && (
+                                                    <a href={`https://earthquake.usgs.gov/earthquakes/eventpage/${selected.id}`} target="_blank" rel="noopener noreferrer" className="inline-block text-[12px] text-teal-300 underline underline-offset-2 hover:text-teal-200">
+                                                        USGS olay sayfasını aç ↗
+                                                    </a>
+                                                )}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        );
+                    })()}
+
+                    {/* Hazırlık */}
+                    {prepOpen && (
+                        <div className="fade-in fixed inset-0 z-[1100] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={() => setPrepOpen(false)}>
+                            <div className="sheet panel w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto sidebar-scroll rounded-t-3xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <div className="text-[10px] font-bold tracking-[.18em] uppercase text-teal-400">Hazırlık</div>
+                                        <h2 className="text-lg font-bold">Deprem hazırlık rehberi</h2>
+                                    </div>
+                                    <button onClick={() => setPrepOpen(false)} aria-label="Kapat" className="grid place-items-center w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300">
+                                        <Ico size={15}><path d="M18 6 6 18M6 6l12 12" /></Ico>
+                                    </button>
+                                </div>
+
+                                <div className="mt-5">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Kontrol listesi · {doneCount}/{PREP_ITEMS.length}</div>
+                                    <div className="space-y-1.5">
+                                        {PREP_ITEMS.map(item => (
+                                            <label key={item.id} className="flex items-start gap-3 rounded-xl bg-white/[0.03] border border-white/10 p-3 cursor-pointer hover:bg-white/[0.05] transition">
+                                                <input type="checkbox" checked={!!checks[item.id]} onChange={() => toggleCheck(item.id)} className="mt-0.5 w-4 h-4 accent-teal-500 shrink-0" />
+                                                <span className={`text-[13px] leading-snug ${checks[item.id] ? 'text-slate-500 line-through' : 'text-slate-200'}`}>{item.text}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="mt-5 space-y-2">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Deprem anında</div>
+                                    <ul className="space-y-1.5 text-[13px] text-slate-300 leading-relaxed list-disc pl-5">
+                                        <li><span className="font-semibold text-white">Çök, kapan, tutun:</span> Yere çök, sağlam bir masanın altına gir, başını ve boynunu koru, sarsıntı bitene kadar tutun.</li>
+                                        <li>Asansör kullanma. Merdivenleri dikkatli kullan.</li>
+                                        <li>Cam, dolap ve asılı eşyalardan uzak dur.</li>
+                                        <li>Dışarıdaysan binalardan, direklerden ve duvarlardan uzak açık alana geç.</li>
+                                    </ul>
+                                </div>
+
+                                <div className="mt-5 space-y-2">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Deprem sonrası</div>
+                                    <ul className="space-y-1.5 text-[13px] text-slate-300 leading-relaxed list-disc pl-5">
+                                        <li>Önce kendini ve yakınlarını kontrol et, yaralılara ilk yardım uygula.</li>
+                                        <li>Gaz kokusu varsa doğalgaz vanasını kapat, pencereleri aç ve binayı terk et.</li>
+                                        <li>Hasarlı binalara girme. Artçı sarsıntılara hazır ol.</li>
+                                        <li>Resmi açıklamaları takip et, gereksiz yere hatları meşgul etme.</li>
+                                    </ul>
+                                </div>
+
+                                <div className="mt-5 space-y-2">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Acil numara</div>
+                                    <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 text-[13px] text-slate-200 leading-relaxed">
+                                        <div><span className="font-bold text-white">112</span> · Tüm acil durumlar için tek numara (AFAD dahil).</div>
+                                        <div className="mt-1 text-slate-400">AFAD Acil mobil uygulaması: tek tuşla 112'ye bağlanma ve toplanma alanlarını görme.</div>
+                                    </div>
+                                </div>
+
+                                <p className="mt-5 text-[10px] text-slate-500 leading-relaxed">Bu bilgiler genel afet hazırlık önerileridir. Güncel resmi rehber için afad.gov.tr adresini kontrol edin.</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {toast && (
+                        <div className="toast fixed top-3 left-1/2 -translate-x-1/2 z-[1200] panel rounded-full px-4 py-2 text-[12px] font-medium text-slate-100 max-w-[90vw] text-center pointer-events-none">
+                            {toast}
+                        </div>
+                    )}
                 </div>
             );
         }
 
         const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<TurkiyeDepremHaritasi />);
+        root.render(<App />);
+
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
     </script>
 </body>
 </html>
