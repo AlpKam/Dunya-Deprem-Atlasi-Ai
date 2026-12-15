@@ -1,0 +1,14 @@
+{
+  "name": "Türkiye Deprem Atlası",
+  "short_name": "Deprem Atlası",
+  "description": "Türkiye fay hatları, risk sınıfları ve deprem verileri",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060a13",
+  "theme_color": "#060a13",
+  "lang": "tr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
